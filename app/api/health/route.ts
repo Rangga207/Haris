@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 
+export const dynamic = "force-dynamic";
+
 const startTime = Date.now();
 
 export async function GET() {
