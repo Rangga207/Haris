@@ -9,18 +9,18 @@ CampusFix streamlines reporting, tracking, triaging, and dispatching facility ma
 ## 📑 Table of Contents
 
 - [Tech Stack](#-tech-stack)
-- [Design System & Palette](#-design-system--color-palette)
+- [Design System & Color Palette](#-design-system--color-palette)
 - [User Roles & Permissions](#-user-roles--permissions)
 - [Demo Login Credentials](#-demo-login-credentials)
-- [Cara Menjalankan / How to Run](#-cara-menjalankan--how-to-run)
-  - [Opsi 1: Docker Compose (Full Stack - Paling Praktis)](#opsi-1-docker-compose-full-stack---paling-praktis)
-  - [Opsi 2: Hybrid (Postgres di Docker, Next.js di Host - Rekomendasi Dev)](#opsi-2-hybrid-postgres-di-docker-nextjs-di-host---rekomendasi-dev)
-  - [Opsi 3: Full Local (Node.js & Postgres Mandiri / Tanpa Docker)](#opsi-3-full-local-nodejs--postgres-mandiri--tanpa-docker)
-  - [Opsi 4: Production Build Lokal](#opsi-4-production-build-lokal)
+- [How to Run CampusFix](#-how-to-run-campusfix)
+  - [Option 1: Docker Compose (Full Stack — Easiest & Recommended)](#option-1-docker-compose-full-stack--easiest--recommended)
+  - [Option 2: Hybrid (PostgreSQL in Docker, Next.js on Host — Best for Dev)](#option-2-hybrid-postgresql-in-docker-nextjs-on-host--best-for-dev)
+  - [Option 3: Full Local Setup (Native Node.js & Local PostgreSQL)](#option-3-full-local-setup-native-nodejs--local-postgresql)
+  - [Option 4: Local Production Build](#option-4-local-production-build)
 - [Testing & Quality Assurance](#-testing--code-quality)
-- [API Testing & Postman](#-api-testing--contract)
-- [Health Check & Diagnostics](#-system-health-check)
-- [Troubleshooting & Tips](#-troubleshooting--tips)
+- [API Testing & Integration Contract](#-api-testing--integration-contract)
+- [System Health Check](#-system-health-check)
+- [Troubleshooting & FAQs](#-troubleshooting--faqs)
 
 ---
 
@@ -83,132 +83,132 @@ All demo accounts use the standard password: **`Password123!`**
 
 ---
 
-## 💻 Cara Menjalankan / How to Run
+## 💻 How to Run CampusFix
 
-Pilih salah satu metode di bawah ini sesuai kebutuhan Anda:
+Select the method that best matches your workflow:
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────┐
-│ PANDUAN CEPAT MEMILIH CARA RUN:                                           │
-│ 1. Mau langsung coba tanpa install Node.js/Postgres? ──> Opsi 1 (Docker)   │
-│ 2. Mau ngoding/development dengan Fast Refresh?      ──> Opsi 2 (Hybrid)   │
-│ 3. Sudah punya Postgres lokal di laptop?             ──> Opsi 3 (Local)    │
-│ 4. Mau simulasi production build di laptop?          ──> Opsi 4 (Prod)     │
+│ QUICK DECISION GUIDE:                                                      │
+│ 1. Want to test immediately without installing Node/Postgres? ──> Option 1 │
+│ 2. Active feature development with Fast Refresh (HMR)?        ──> Option 2 │
+│ 3. Already have PostgreSQL running natively on your machine?  ──> Option 3 │
+│ 4. Want to test the production build locally before deploy?   ──> Option 4 │
 └────────────────────────────────────────────────────────────────────────────┘
 ```
 
 ---
 
-### Opsi 1: Docker Compose (Full Stack - Paling Praktis)
-Menjalankan seluruh aplikasi (Next.js App + PostgreSQL) di dalam container Docker yang terisolasi. Tidak perlu menginstall PostgreSQL di mesin lokal.
+### Option 1: Docker Compose (Full Stack — Easiest & Recommended)
+Runs the entire application (Next.js web app + PostgreSQL database) inside isolated Docker containers. No local Node.js or PostgreSQL installations required.
 
-#### 1. Jalankan Container
+#### 1. Start the Containers
 ```bash
 docker compose up --build -d
 ```
-Container entrypoint secara otomatis:
-- Menunggu PostgreSQL siap menerima koneksi pada port 5432
-- Melakukan sinkronisasi schema Prisma (`prisma db push`)
-- Menjalankan Next.js dalam mode production pada port 3000
+The automated container entrypoint script:
+- Polls PostgreSQL on port 5432 until it is healthy and ready to accept connections.
+- Automatically syncs the Prisma database schema (`prisma db push`).
+- Starts Next.js in production mode on port 3000.
 
-#### 2. Seed Data Demo (Opsional tapi Direkomendasikan)
-Untuk mengisi database dengan master data (gedung, ruangan, kategori) dan 25+ tiket sample:
+#### 2. Seed Sample Demo Data (Optional but Recommended)
+Populate the database with campus buildings, rooms, categories, and 25+ demo tickets:
 ```bash
 docker compose exec app npm run prisma:seed
 ```
 
-#### 3. Cek Status & Log
+#### 3. Monitor Status & Logs
 ```bash
-# Cek apakah container running
+# Check container status
 docker compose ps
 
-# Memantau logs aplikasi secara realtime
+# Stream application logs in real time
 docker compose logs -f app
 
-# Memantau logs PostgreSQL
+# Stream PostgreSQL database logs
 docker compose logs -f postgres
 ```
 
-#### 4. Akses Aplikasi
+#### 4. Access the Application
 - **Web App**: [http://localhost:3000](http://localhost:3000)
-- **Health Check**: [http://localhost:3000/api/health](http://localhost:3000/api/health)
+- **Health Check Endpoint**: [http://localhost:3000/api/health](http://localhost:3000/api/health)
 
-#### 5. Perintah Berguna Lainnya
+#### 5. Container Management Commands
 ```bash
-# Restart container
+# Restart services
 docker compose restart
 
-# Menghentikan container
+# Stop containers
 docker compose down
 
-# Menghentikan container dan mereset volume database (fresh start)
+# Stop containers and wipe the database volume (clean reset)
 docker compose down -v
 ```
 
 ---
 
-### Opsi 2: Hybrid (Postgres di Docker, Next.js di Host - Rekomendasi Dev)
-Rekomendasi terbaik untuk active development: database berjalan di Docker, sedangkan Next.js berjalan langsung di host dengan Node.js sehingga fitur **Fast Refresh / Hot Module Replacement (HMR)** aktif penuh.
+### Option 2: Hybrid (PostgreSQL in Docker, Next.js on Host — Best for Dev)
+Recommended for daily development: PostgreSQL runs in a lightweight Docker container, while Next.js runs directly on your host machine with full **Fast Refresh / Hot Module Replacement (HMR)** support.
 
-#### Prasyarat
+#### Prerequisites
 - Node.js 20+ installed (`node -v`)
-- Docker Desktop aktif
+- Docker Desktop installed and running
 
-#### Langkah-langkah:
+#### Setup Steps:
 ```bash
-# 1. Clone & masuk ke direktori project
+# 1. Clone repository and navigate to root directory
 cd CampusFix
 
-# 2. Siapkan file environment
+# 2. Copy the environment variables template
 cp .env.example .env
 
-# 3. Jalankan container PostgreSQL saja
+# 3. Start PostgreSQL container in the background
 docker compose up -d postgres
 
 # 4. Install dependencies
 npm install
 
-# 5. Generate Prisma Client & sync skema database
+# 5. Generate Prisma Client & synchronize database schema
 npx prisma generate
 npx prisma db push
 
-# 6. Masukkan data dummy & master data (Seed)
+# 6. Seed master data & demo tickets
 npm run prisma:seed
 
-# 7. Jalankan development server
+# 7. Start the local development server
 npm run dev
 ```
 
-Buka [http://localhost:3000](http://localhost:3000) di browser Anda.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ---
 
-### Opsi 3: Full Local (Node.js & Postgres Mandiri / Tanpa Docker)
-Jika Anda sudah memiliki PostgreSQL terinstall langsung di sistem operasi lokal Anda (misal via Homebrew, Postgres.app, atau installer resmi):
+### Option 3: Full Local Setup (Native Node.js & Local PostgreSQL)
+For environments where Docker is not used and you have PostgreSQL installed directly on your machine (e.g., via Homebrew, Postgres.app, or native installers):
 
-#### Langkah-langkah:
-1. Pastikan service PostgreSQL lokal sedang aktif:
+#### Steps:
+1. Ensure your local PostgreSQL service is running:
    ```bash
-   # Contoh macOS (Homebrew):
+   # Example for macOS with Homebrew:
    brew services start postgresql@16
    ```
 
-2. Buat database baru bernama `campusfix`:
+2. Create a new database named `campusfix`:
    ```bash
    createdb campusfix
-   # atau via psql:
+   # Or via psql:
    # psql -U postgres -c "CREATE DATABASE campusfix;"
    ```
 
-3. Sesuaikan konfigurasi file `.env`:
+3. Configure your `.env` file accordingly:
    ```env
    DATABASE_URL="postgresql://<user>:<password>@localhost:5432/campusfix?schema=public"
    JWT_SECRET="super-secret-campusfix-key-change-in-production-min-32-chars"
    NEXT_PUBLIC_APP_URL="http://localhost:3000"
-   NEXT_PUBLIC_EMERGENCY_PHONE="(021) 555-9999"
+   NEXT_PUBLIC_EMERGENCY_PHONE="+62 21 555-0911 / Extension 911"
    ```
 
-4. Install dependencies & inisialisasi database:
+4. Install dependencies and initialize database:
    ```bash
    npm install
    npx prisma generate
@@ -216,64 +216,64 @@ Jika Anda sudah memiliki PostgreSQL terinstall langsung di sistem operasi lokal 
    npm run prisma:seed
    ```
 
-5. Jalankan aplikasi:
+5. Launch development server:
    ```bash
    npm run dev
    ```
 
 ---
 
-### Opsi 4: Production Build Lokal
-Untuk memverifikasi performa dan build bundle sebelum deployment:
+### Option 4: Local Production Build
+To test the optimized production build and verify bundle performance before cloud deployment:
 
 ```bash
-# 1. Pastikan database aktif dan sudah di-push
+# 1. Ensure schema is generated and pushed
 npx prisma generate
 npx prisma db push
 
-# 2. Jalankan build produksi
+# 2. Compile production bundle
 npm run build
 
-# 3. Jalankan server produksi
+# 3. Start the production server
 npm start
 ```
 
-Aplikasi akan menyajikan bundle yang sudah dioptimasi di [http://localhost:3000](http://localhost:3000).
+The optimized application will be served at [http://localhost:3000](http://localhost:3000).
 
 ---
 
 ## 🧪 Testing & Code Quality
 
-Semua business logic, validasi prioritas, transisi status tiket, dan auto-close diuji secara menyeluruh dengan Jest:
+All business logic, status transitions, SLA calculations, and auto-closure rules are thoroughly tested using Jest:
 
 ```bash
-# Menjalankan seluruh test suite unit & integrasi
+# Run unit and integration test suites
 npm test
 
-# Menjalankan test dengan laporan code coverage
+# Run tests with code coverage report
 npm run test:coverage
 
-# Menjalankan linter ESLint
+# Run ESLint validation
 npm run lint
 ```
 
 ---
 
-## 📡 API Testing & Contract
+## 📡 API Testing & Integration Contract
 
-CampusFix menyediakan spesifikasi API lengkap dan Postman Collection:
+CampusFix provides an agreed API Contract specification and Postman collection:
 
-- **Dokumentasi Kontrak API**: Baca [`docs/API_CONTRACT.md`](file:///Users/rangga/Documents/Haris/docs/API_CONTRACT.md) untuk detail semua endpoint, payload JSON, dan status codes.
-- **User Manual**: Panduan penggunaan fitur per role dapat dilihat di [`docs/USER_MANUAL.md`](file:///Users/rangga/Documents/Haris/docs/USER_MANUAL.md).
-- **Postman Collection**: Import file [`postman/CampusFix.postman_collection.json`](file:///Users/rangga/Documents/Haris/postman/CampusFix.postman_collection.json) ke Postman untuk pengujian otomatis.
+- **Formal API Contract**: See [`docs/API_CONTRACT.md`](file:///Users/rangga/Documents/Haris/docs/API_CONTRACT.md) for full endpoint definitions, JSON payloads, headers, and HTTP status codes.
+- **Operational User Manual**: Step-by-step role guides are documented in [`docs/USER_MANUAL.md`](file:///Users/rangga/Documents/Haris/docs/USER_MANUAL.md).
+- **Postman Collection**: Import [`postman/CampusFix.postman_collection.json`](file:///Users/rangga/Documents/Haris/postman/CampusFix.postman_collection.json) into Postman for automated API regression testing.
 
-#### Contoh Request via cURL:
+#### Example API Requests via cURL:
 
 ```bash
-# 1. Cek status kesehatan sistem
+# 1. Health check status
 curl -i http://localhost:3000/api/health
 
-# 2. Login sebagai Admin
+# 2. Authenticate as Admin
 curl -i -X POST http://localhost:3000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"admin@campusfix.edu","password":"Password123!"}'
@@ -283,45 +283,45 @@ curl -i -X POST http://localhost:3000/api/auth/login \
 
 ## 🩺 System Health Check
 
-CampusFix menyediakan endpoint audit kesehatan untuk memonitor uptime dan konektivitas database:
+CampusFix provides an automated health diagnostic probe for monitoring uptime and database connectivity:
 ```http
 GET /api/health
 ```
 
-Contoh respon sukses (`200 OK`):
+Example successful response (`200 OK`):
 ```json
 {
   "status": "ok",
   "version": "1.0.0",
   "uptime": "120s",
   "database": "connected",
-  "timestamp": "2026-11-25T05:31:07.185Z"
+  "timestamp": "2026-11-28T07:31:07.185Z"
 }
 ```
 
 ---
 
-## 💡 Troubleshooting & Tips
+## 💡 Troubleshooting & FAQs
 
-### 1. Port 3000 atau 5432 sudah terpakai
-Jika muncul pesan `port is already allocated` saat menjalankan Docker Compose:
-- Cek proses yang menggunakan port tersebut: `lsof -i :5432` atau `lsof -i :3000`
-- Atau ubah mapping port di `docker-compose.yml`, misalnya `"5433:5432"` untuk Postgres atau `"3001:3000"` untuk aplikasi Next.js.
+### 1. Port 3000 or 5432 Already in Use
+If you encounter a `port is already allocated` error when running Docker Compose:
+- Find the process occupying the port: `lsof -i :5432` or `lsof -i :3000`
+- Alternatively, modify the host port binding in `docker-compose.yml` (e.g., `"5433:5432"` for Postgres or `"3001:3000"` for the Next.js app).
 
-### 2. Error Prisma Client Mismatch / Engine Error
-Jika ada perubahan schema pada `prisma/schema.prisma`:
+### 2. Prisma Client Out of Sync / Query Engine Errors
+If changes are made to `prisma/schema.prisma`:
 ```bash
 npx prisma generate
 npx prisma db push
 ```
 
-### 3. Mereset Database ke Kondisi Awal
-Jika ingin menghapus seluruh data percobaan dan mengembalikan data seed demo:
+### 3. Resetting the Database to Initial State
+To wipe all test data and re-apply fresh demo seed data:
 ```bash
-# Di lokal host:
+# On local host:
 npm run prisma:seed
 
-# Di dalam Docker:
+# Inside running Docker container:
 docker compose exec app npm run prisma:seed
 ```
 
