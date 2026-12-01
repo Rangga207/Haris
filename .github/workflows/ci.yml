@@ -20,7 +20,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U campusfix -d campusfix"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -40,6 +40,14 @@ jobs:
 
       - name: Generate Prisma Client
         run: npx prisma generate
+
+      - name: Sync Prisma Schema
+        run: npx prisma db push --skip-generate
+        env:
+          DATABASE_URL: "postgresql://campusfix:campusfix_secret@localhost:5432/campusfix?schema=public"
+
+      - name: Typecheck
+        run: npx tsc --noEmit
 
       - name: Lint
         run: npm run lint

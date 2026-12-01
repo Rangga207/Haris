@@ -29,7 +29,7 @@ describe("Auth Logic (Hashing & JWT)", () => {
     expect(token.split(".")).toHaveLength(3);
 
     const verified = await verifyJWT(token);
-    expect(verified).not.null;
+    expect(verified).not.toBeNull();
     expect(verified?.userId).toBe(payload.userId);
     expect(verified?.email).toBe(payload.email);
     expect(verified?.role).toBe(Role.REPORTER);
