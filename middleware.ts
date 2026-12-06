@@ -10,10 +10,11 @@ const JWT_SECRET_KEY = new TextEncoder().encode(JWT_SECRET);
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // 1. Skip static assets, health check, and internal Next.js paths
+  // 1. Skip static assets, health check, cron (validated via CRON_SECRET), and internal Next.js paths
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api/health") ||
+    pathname.startsWith("/api/cron") ||
     pathname.startsWith("/api/auth/login") ||
     pathname.startsWith("/api/auth/logout") ||
     pathname.startsWith("/favicon.ico") ||
