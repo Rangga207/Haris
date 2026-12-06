@@ -1,0 +1,16 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "npx prisma generate && npm run build",
+  "ignoreCommand": "bash scripts/vercel-ignore.sh",
+  "git": {
+    "deploymentEnabled": {
+      "develop": false,
+      "auxil": false,
+      "bagas": false,
+      "darrel": false,
+      "rangga": false,
+      "steve": false
+    }
+  }
+}

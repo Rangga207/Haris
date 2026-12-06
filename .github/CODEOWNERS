@@ -1,0 +1,8 @@
+# DevOps / Repository Maintainer Approval
+# Every Pull Request into protected branches (main / develop) requires review from Code Owners.
+# Note: Replace or add GitHub usernames/teams below (e.g. @org/devops-team) as needed.
+* @Rangga207
+/.github/ @Rangga207
+/vercel.json @Rangga207
+/scripts/ @Rangga207
+/prisma/ @Rangga207
