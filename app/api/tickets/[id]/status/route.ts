@@ -3,7 +3,7 @@ import { getSession } from "@/lib/auth";
 import { TicketStatus } from "@prisma/client";
 import { createErrorResponse } from "@/lib/validators";
 import { transitionTicketStatus } from "@/lib/ticket-service";
-import { saveUploadedFile } from "@/lib/storage";
+import { parseOptionalPhotoUpload } from "@/lib/storage";
 
 export async function POST(
   request: NextRequest,
@@ -30,12 +30,12 @@ export async function POST(
       toStatus = formData.get("status") as TicketStatus;
       note = (formData.get("note") as string) || undefined;
       reason = (formData.get("reason") as string) || undefined;
-      const photo = formData.get("photo") as File | null;
+      const photoEntry = formData.get("photo");
 
-      if (photo && photo.size > 0) {
+      if (photoEntry) {
         try {
-          const uploadResult = await saveUploadedFile(photo);
-          afterPhotoUrl = uploadResult.url;
+          const uploadResult = await parseOptionalPhotoUpload(photoEntry);
+          afterPhotoUrl = uploadResult?.url;
         } catch (uploadErr) {
           return NextResponse.json(
             createErrorResponse(

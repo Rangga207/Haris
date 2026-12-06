@@ -5,7 +5,7 @@ import { Role, TicketStatus, Priority, Channel, AttachmentKind } from "@prisma/c
 import { createErrorResponse } from "@/lib/validators";
 import { calculateSuggestedPriority } from "@/lib/priority";
 import { generateTicketNumber } from "@/lib/ticket-no";
-import { saveUploadedFile } from "@/lib/storage";
+import { parseOptionalPhotoUpload } from "@/lib/storage";
 import { isOverdue } from "@/lib/overdue";
 import { TERMINAL_STATUSES } from "@/lib/ticket-state";
 
@@ -136,7 +136,7 @@ export async function POST(request: NextRequest) {
     const description = (formData.get("description") as string)?.trim();
     const isSafetyHazard = formData.get("isSafetyHazard") === "true";
     const channelInput = (formData.get("channel") as string) || Channel.WEB;
-    const photoFile = formData.get("photo") as File | null;
+    const photoEntry = formData.get("photo");
 
     // Optional admin-on-behalf fields
     const reporterIdInput = formData.get("reporterId") as string | null;
@@ -177,9 +177,9 @@ export async function POST(request: NextRequest) {
 
     // If photo uploaded, validate and store
     let photoUploadResult: { url: string; size: number } | null = null;
-    if (photoFile && photoFile.size > 0) {
+    if (photoEntry) {
       try {
-        photoUploadResult = await saveUploadedFile(photoFile);
+        photoUploadResult = await parseOptionalPhotoUpload(photoEntry);
       } catch (uploadError) {
         return NextResponse.json(
           createErrorResponse(
@@ -252,7 +252,14 @@ export async function POST(request: NextRequest) {
         }
       }
 
-      return ticket;
+      return tx.ticket.findUnique({
+        where: { id: ticket.id },
+        include: {
+          attachments: {
+            select: { id: true, fileUrl: true, kind: true, createdAt: true },
+          },
+        },
+      });
     });
 
     return NextResponse.json({ ticket: newTicket }, { status: 201 });

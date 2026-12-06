@@ -206,13 +206,19 @@ export function TicketDetailView({
                     <span className="text-[11px] font-bold text-navy px-2 py-0.5 rounded bg-ice/40 inline-block mb-1">
                       Before Inspection
                     </span>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={photo.fileUrl}
-                      alt="Before maintenance photo"
-                      className="w-full h-48 object-cover rounded border border-borderline cursor-pointer hover:opacity-95 transition-opacity"
-                      onClick={() => window.open(photo.fileUrl, "_blank")}
-                    />
+                    <a
+                      href={photo.fileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={photo.fileUrl}
+                        alt="Before maintenance photo"
+                        className="w-full h-48 object-cover rounded border border-borderline hover:opacity-95 transition-opacity"
+                      />
+                    </a>
                   </div>
                 ))}
 
@@ -224,13 +230,19 @@ export function TicketDetailView({
                     <span className="text-[11px] font-bold text-emerald-800 px-2 py-0.5 rounded bg-emerald-100 inline-block mb-1">
                       After Resolution
                     </span>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={photo.fileUrl}
-                      alt="After maintenance completion photo"
-                      className="w-full h-48 object-cover rounded border border-borderline cursor-pointer hover:opacity-95 transition-opacity"
-                      onClick={() => window.open(photo.fileUrl, "_blank")}
-                    />
+                    <a
+                      href={photo.fileUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="block"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={photo.fileUrl}
+                        alt="After maintenance completion photo"
+                        className="w-full h-48 object-cover rounded border border-borderline hover:opacity-95 transition-opacity"
+                      />
+                    </a>
                   </div>
                 ))}
               </div>
