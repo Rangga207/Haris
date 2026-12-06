@@ -272,7 +272,7 @@ All error responses adhere to the standard JSON error schema:
   - `reporterId` (optional UUID, allowed for Admin on behalf)
   - `reporterName` (optional string, manual on behalf)
   - `reporterPhone` (optional string, manual on behalf)
-  - `photo` (optional File: JPG or PNG only, max 5 MB)
+  - `photo` (optional File: JPG or PNG only verified by MIME & magic bytes, max 5 MB)
 - **Response 201 Created**:
   ```json
   {
@@ -288,7 +288,15 @@ All error responses adhere to the standard JSON error schema:
       "isSafetyHazard": false,
       "priority": "MEDIUM",
       "status": "SUBMITTED",
-      "createdAt": "2026-11-24T15:00:00.000Z"
+      "createdAt": "2026-11-24T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "attachment-uuid",
+          "fileUrl": "/uploads/1732460400000-a1b2c3d4e5f60708.jpg",
+          "kind": "BEFORE",
+          "createdAt": "2026-11-24T15:00:00.000Z"
+        }
+      ]
     }
   }
   ```

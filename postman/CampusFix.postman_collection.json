@@ -252,6 +252,29 @@
       "name": "Tickets & Workflow",
       "item": [
         {
+          "name": "Create Ticket (Multipart with Optional Photo)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "buildingId", "value": "replace-with-building-id", "type": "text" },
+                { "key": "roomId", "value": "replace-with-room-id", "type": "text" },
+                { "key": "categoryId", "value": "replace-with-category-id", "type": "text" },
+                { "key": "description", "value": "Broken classroom projector and exposed cable.", "type": "text" },
+                { "key": "isSafetyHazard", "value": "false", "type": "text" },
+                { "key": "photo", "type": "file", "src": [] }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tickets"]
+            }
+          }
+        },
+        {
           "name": "List Tickets (Role Scoped & Filtered)",
           "request": {
             "method": "GET",

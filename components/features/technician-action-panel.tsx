@@ -235,6 +235,7 @@ export function TechnicianActionPanel({
           />
 
           <FileDropzone
+            label="Attach After Photo (Optional)"
             onFileSelect={(file) => setAfterPhotoFile(file)}
           />
 
