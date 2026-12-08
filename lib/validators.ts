@@ -38,6 +38,154 @@ export const updateStatusSchema = z.object({
   reason: z.string().optional(),
 });
 
+// Master Data & User Management Schemas (US-14)
+export const createBuildingSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(2, "Building code must be at least 2 characters")
+    .max(20, "Building code must be at most 20 characters")
+    .transform((v) => v.toUpperCase()),
+  name: z
+    .string()
+    .trim()
+    .min(2, "Building name must be at least 2 characters")
+    .max(100, "Building name must be at most 100 characters"),
+  isActive: z.boolean().optional().default(true),
+});
+
+export const updateBuildingSchema = z
+  .object({
+    code: z
+      .string()
+      .trim()
+      .min(2, "Building code must be at least 2 characters")
+      .max(20, "Building code must be at most 20 characters")
+      .transform((v) => v.toUpperCase())
+      .optional(),
+    name: z
+      .string()
+      .trim()
+      .min(2, "Building name must be at least 2 characters")
+      .max(100, "Building name must be at most 100 characters")
+      .optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field must be provided for update",
+  });
+
+export const createRoomSchema = z.object({
+  buildingId: z.string().uuid("Invalid building ID").optional(),
+  name: z
+    .string()
+    .trim()
+    .min(1, "Room name is required")
+    .max(100, "Room name must be at most 100 characters"),
+  floor: z
+    .string()
+    .trim()
+    .max(20, "Floor must be at most 20 characters")
+    .optional()
+    .nullable(),
+});
+
+export const updateRoomSchema = z
+  .object({
+    buildingId: z.string().uuid("Invalid building ID").optional(),
+    name: z
+      .string()
+      .trim()
+      .min(1, "Room name is required")
+      .max(100, "Room name must be at most 100 characters")
+      .optional(),
+    floor: z
+      .string()
+      .trim()
+      .max(20, "Floor must be at most 20 characters")
+      .optional()
+      .nullable(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field must be provided for update",
+  });
+
+export const createCategorySchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Category name must be at least 2 characters")
+    .max(80, "Category name must be at most 80 characters"),
+  defaultPriority: z.nativeEnum(Priority),
+  isActive: z.boolean().optional().default(true),
+});
+
+export const updateCategorySchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Category name must be at least 2 characters")
+      .max(80, "Category name must be at most 80 characters")
+      .optional(),
+    defaultPriority: z.nativeEnum(Priority).optional(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field must be provided for update",
+  });
+
+export const createUserSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(2, "Full name must be at least 2 characters")
+    .max(100, "Full name must be at most 100 characters"),
+  email: z
+    .string()
+    .trim()
+    .email("Please provide a valid email address")
+    .max(150, "Email must be at most 150 characters")
+    .transform((v) => v.toLowerCase()),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(100, "Password must be at most 100 characters"),
+  role: z.nativeEnum(Role),
+  phone: z.string().trim().max(30).optional().nullable(),
+  specialization: z.string().trim().max(50).optional().nullable(),
+  isActive: z.boolean().optional().default(true),
+});
+
+export const updateUserSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(2, "Full name must be at least 2 characters")
+      .max(100, "Full name must be at most 100 characters")
+      .optional(),
+    email: z
+      .string()
+      .trim()
+      .email("Please provide a valid email address")
+      .max(150, "Email must be at most 150 characters")
+      .transform((v) => v.toLowerCase())
+      .optional(),
+    password: z
+      .string()
+      .min(8, "Password must be at least 8 characters")
+      .max(100, "Password must be at most 100 characters")
+      .optional(),
+    role: z.nativeEnum(Role).optional(),
+    phone: z.string().trim().max(30).optional().nullable(),
+    specialization: z.string().trim().max(50).optional().nullable(),
+    isActive: z.boolean().optional(),
+  })
+  .refine((data) => Object.keys(data).length > 0, {
+    message: "At least one field must be provided for update",
+  });
+
 export interface ApiErrorResponse {
   code: string;
   message: string;

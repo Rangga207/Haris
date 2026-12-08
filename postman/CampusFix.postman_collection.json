@@ -168,12 +168,112 @@
               "path": ["api", "technicians"]
             }
           }
+        },
+        {
+          "name": "Create Building (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"ENG-B\",\n  \"name\": \"Engineering Complex Tower B\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/buildings",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "buildings"]
+            }
+          }
+        },
+        {
+          "name": "Create Room (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"buildingId\": \"replace-with-building-id\",\n  \"name\": \"Lab Simulation 205\",\n  \"floor\": \"2nd Floor\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/rooms",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "rooms"]
+            }
+          }
+        },
+        {
+          "name": "Create Category (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Elevator & Access\",\n  \"defaultPriority\": \"HIGH\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/categories",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "categories"]
+            }
+          }
+        },
+        {
+          "name": "List All Users Including Inactive (Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/users?includeInactive=true",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"],
+              "query": [{ "key": "includeInactive", "value": "true" }]
+            }
+          }
+        },
+        {
+          "name": "Create User (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bambang Technician\",\n  \"email\": \"tech.general@campusfix.edu\",\n  \"password\": \"Password123!\",\n  \"role\": \"TECHNICIAN\",\n  \"specialization\": \"general\",\n  \"phone\": \"+62 812-0000-1111\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/users",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "users"]
+            }
+          }
         }
       ]
     },
     {
       "name": "Tickets & Workflow",
       "item": [
+        {
+          "name": "Create Ticket (Multipart with Optional Photo)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "buildingId", "value": "replace-with-building-id", "type": "text" },
+                { "key": "roomId", "value": "replace-with-room-id", "type": "text" },
+                { "key": "categoryId", "value": "replace-with-category-id", "type": "text" },
+                { "key": "description", "value": "Broken classroom projector and exposed cable.", "type": "text" },
+                { "key": "isSafetyHazard", "value": "false", "type": "text" },
+                { "key": "photo", "type": "file", "src": [] }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tickets"]
+            }
+          }
+        },
         {
           "name": "List Tickets (Role Scoped & Filtered)",
           "request": {

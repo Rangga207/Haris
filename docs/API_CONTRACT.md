@@ -213,6 +213,7 @@ All error responses adhere to the standard JSON error schema:
 
 #### `GET /api/users`
 - **Access**: `ADMIN`
+- **Query Params**: `includeInactive=true` (optional, returns inactive accounts alongside active ones)
 - **Response 200 OK**:
   ```json
   {
@@ -223,11 +224,36 @@ All error responses adhere to the standard JSON error schema:
         "email": "admin@campusfix.edu",
         "role": "ADMIN",
         "phone": "+62 812-3456-7890",
-        "specialization": null
+        "specialization": null,
+        "isActive": true
       }
     ]
   }
   ```
+
+#### `POST /api/buildings` & `PATCH / DELETE /api/buildings/:id`
+- **Access**: `ADMIN` (`401` unauthenticated, `403` non-admin)
+- **Create Body (`POST`)**: `{ "code": "ENG-B", "name": "Engineering Tower B", "isActive": true }` → **201 Created**
+- **Update Body (`PATCH`)**: `{ "code"?: string, "name"?: string, "isActive"?: boolean }` → **200 OK**
+- **Delete (`DELETE`)**: Deletes building if unused; returns **409 Conflict** if linked to rooms or tickets.
+
+#### `GET / POST /api/rooms`, `POST /api/buildings/:id/rooms`, & `PATCH / DELETE /api/rooms/:id`
+- **Access**: `GET` authenticated; `POST / PATCH / DELETE` `ADMIN` only
+- **Create Body (`POST /api/rooms`)**: `{ "buildingId": "uuid", "name": "Lab 204", "floor"?: "2nd Floor" }` → **201 Created**
+- **Update Body (`PATCH /api/rooms/:id`)**: `{ "buildingId"?: "uuid", "name"?: string, "floor"?: string | null }` → **200 OK**
+- **Delete (`DELETE /api/rooms/:id`)**: Deletes room if no tickets reference it; **409 Conflict** otherwise.
+
+#### `POST /api/categories` & `PATCH / DELETE /api/categories/:id`
+- **Access**: `ADMIN`
+- **Create Body (`POST`)**: `{ "name": "Elevator & Access", "defaultPriority": "HIGH", "isActive": true }` → **201 Created**
+- **Update Body (`PATCH`)**: `{ "name"?: string, "defaultPriority"?: Priority, "isActive"?: boolean }` → **200 OK**
+- **Delete (`DELETE`)**: Deletes category if unused; returns **409 Conflict** if referenced by tickets.
+
+#### `POST /api/users` & `PATCH / DELETE /api/users/:id`
+- **Access**: `ADMIN`
+- **Create Body (`POST`)**: `{ "name": string, "email": string, "password": string, "role": Role, "phone"?: string, "specialization"?: string }` → **201 Created** (never returns `passwordHash`)
+- **Update Body (`PATCH`)**: Any subset of `{ name, email, password, role, phone, specialization, isActive }`. Admin cannot deactivate or demote their own account (**400 Bad Request**).
+- **Deactivate (`DELETE`)**: Soft-deactivates user (`isActive = false`) per BR-09 so ticket history remains intact → **200 OK**.
 
 ---
 
@@ -246,7 +272,7 @@ All error responses adhere to the standard JSON error schema:
   - `reporterId` (optional UUID, allowed for Admin on behalf)
   - `reporterName` (optional string, manual on behalf)
   - `reporterPhone` (optional string, manual on behalf)
-  - `photo` (optional File: JPG or PNG only, max 5 MB)
+  - `photo` (optional File: JPG or PNG only verified by MIME & magic bytes, max 5 MB)
 - **Response 201 Created**:
   ```json
   {
@@ -262,7 +288,15 @@ All error responses adhere to the standard JSON error schema:
       "isSafetyHazard": false,
       "priority": "MEDIUM",
       "status": "SUBMITTED",
-      "createdAt": "2026-11-24T15:00:00.000Z"
+      "createdAt": "2026-11-24T15:00:00.000Z",
+      "attachments": [
+        {
+          "id": "attachment-uuid",
+          "fileUrl": "/uploads/1732460400000-a1b2c3d4e5f60708.jpg",
+          "kind": "BEFORE",
+          "createdAt": "2026-11-24T15:00:00.000Z"
+        }
+      ]
     }
   }
   ```
