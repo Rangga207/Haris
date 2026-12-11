@@ -129,6 +129,14 @@ export default function CreateOnBehalfPage() {
       toastError("Please fill in all required fields.");
       return;
     }
+    if (reporterMode === "existing" && !selectedReporterId) {
+      toastError("Please select a registered reporter account or switch to manual entry.");
+      return;
+    }
+    if (reporterMode === "manual" && manualReporterName.trim().length < 2) {
+      toastError("Please enter the verbal reporter's name (at least 2 characters).");
+      return;
+    }
 
     setIsSubmitting(true);
     try {
