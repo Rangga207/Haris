@@ -139,7 +139,9 @@ export async function POST(request: NextRequest) {
     const photoEntry = formData.get("photo");
 
     // Optional admin-on-behalf fields
-    const reporterIdInput = formData.get("reporterId") as string | null;
+    const reporterIdInput = (formData.get("reporterId") as string | null)?.trim() || null;
+    const reporterNameInput = (formData.get("reporterName") as string | null)?.trim() || null;
+    const reporterPhoneInput = (formData.get("reporterPhone") as string | null)?.trim() || null;
 
     if (!buildingId || !roomId || !categoryId || !description) {
       return NextResponse.json(
@@ -155,16 +157,59 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Determine reporter ID
-    let reporterId = session.userId;
-    if (session.role === Role.ADMIN && reporterIdInput) {
-      reporterId = reporterIdInput;
+    if (!Object.values(Channel).includes(channelInput as Channel)) {
+      return NextResponse.json(
+        createErrorResponse("VALIDATION_ERROR", "Invalid intake channel"),
+        { status: 400 }
+      );
     }
 
-    // Lookup Category for default priority computation
-    const category = await db.category.findUnique({
-      where: { id: categoryId },
-    });
+    const resolvedChannel: Channel =
+      session.role === Role.ADMIN ? (channelInput as Channel) : Channel.WEB;
+
+    // Determine reporter ID & optional verbal reporter details
+    let reporterId = session.userId;
+    if (session.role === Role.ADMIN && reporterIdInput) {
+      const targetReporter = await db.user.findUnique({
+        where: { id: reporterIdInput },
+        select: { id: true },
+      });
+      if (!targetReporter) {
+        return NextResponse.json(
+          createErrorResponse("NOT_FOUND", "Selected reporter user not found"),
+          { status: 404 }
+        );
+      }
+      reporterId = targetReporter.id;
+    }
+
+    if (session.role === Role.ADMIN && !reporterIdInput && reporterNameInput && reporterNameInput.length < 2) {
+      return NextResponse.json(
+        createErrorResponse("VALIDATION_ERROR", "Reporter name must be at least 2 characters"),
+        { status: 400 }
+      );
+    }
+
+    // Lookup Building, Room, Category
+    const [building, room, category] = await Promise.all([
+      db.building.findUnique({ where: { id: buildingId }, select: { id: true } }),
+      db.room.findUnique({ where: { id: roomId }, select: { id: true, buildingId: true } }),
+      db.category.findUnique({ where: { id: categoryId } }),
+    ]);
+
+    if (!building) {
+      return NextResponse.json(
+        createErrorResponse("NOT_FOUND", "Selected building not found"),
+        { status: 404 }
+      );
+    }
+
+    if (!room || room.buildingId !== building.id) {
+      return NextResponse.json(
+        createErrorResponse("VALIDATION_ERROR", "Selected room does not belong to the chosen building"),
+        { status: 400 }
+      );
+    }
 
     if (!category) {
       return NextResponse.json(
@@ -174,6 +219,17 @@ export async function POST(request: NextRequest) {
     }
 
     const calculatedPriority = calculateSuggestedPriority(category.name, isSafetyHazard);
+
+    const verbalSuffix =
+      session.role === Role.ADMIN && !reporterIdInput && reporterNameInput
+        ? `\n\n[Verbal Reporter: ${reporterNameInput}${reporterPhoneInput ? ` (${reporterPhoneInput})` : ""}]`
+        : "";
+    const finalDescription = `${description}${verbalSuffix}`;
+    const historyNote = isSafetyHazard
+      ? "Ticket submitted with URGENT safety hazard alert"
+      : session.role === Role.ADMIN && resolvedChannel !== Channel.WEB
+      ? `Ticket logged via ${resolvedChannel}${reporterNameInput ? ` on behalf of ${reporterNameInput}${reporterPhoneInput ? ` (${reporterPhoneInput})` : ""}` : ""}`
+      : "Ticket submitted via portal";
 
     // If photo uploaded, validate and store
     let photoUploadResult: { url: string; size: number } | null = null;
@@ -200,11 +256,11 @@ export async function POST(request: NextRequest) {
           ticketNo,
           reporterId,
           createdById: session.userId,
-          channel: (channelInput as Channel) || Channel.WEB,
+          channel: resolvedChannel,
           buildingId,
           roomId,
           categoryId,
-          description,
+          description: finalDescription,
           isSafetyHazard,
           priority: calculatedPriority,
           status: TicketStatus.SUBMITTED,
@@ -230,7 +286,7 @@ export async function POST(request: NextRequest) {
           fromStatus: null,
           toStatus: TicketStatus.SUBMITTED,
           changedById: session.userId,
-          note: isSafetyHazard ? "Ticket submitted with URGENT safety hazard alert" : "Ticket submitted via portal",
+          note: historyNote,
         },
       });
 
