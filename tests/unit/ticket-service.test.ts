@@ -118,6 +118,37 @@ describe("Ticket Service Workflow & Rules", () => {
       ).rejects.toThrow(/not an active technician/i);
     });
 
+    it("rejects target completion dates in the past", async () => {
+      const yesterday = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000);
+
+      await expect(
+        assignTechnician({
+          ticketId: "ticket-1",
+          technicianId: "tech-1",
+          targetDate: yesterday,
+          actor: { id: "admin-1", name: "Admin", role: Role.ADMIN },
+        })
+      ).rejects.toThrow(/cannot be in the past/i);
+    });
+
+    it("rejects assignment for tickets in terminal status", async () => {
+      const futureDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+      (db.ticket.findUnique as jest.Mock).mockResolvedValue({
+        id: "ticket-1",
+        status: TicketStatus.CLOSED,
+        reporterId: "user-1",
+      });
+
+      await expect(
+        assignTechnician({
+          ticketId: "ticket-1",
+          technicianId: "tech-1",
+          targetDate: futureDate,
+          actor: { id: "admin-1", name: "Admin", role: Role.ADMIN },
+        })
+      ).rejects.toThrow(/terminal status/i);
+    });
+
     it("successfully assigns technician and logs reassignment if previous assignee exists", async () => {
       (db.ticket.findUnique as jest.Mock).mockResolvedValue({
         id: "ticket-1",
@@ -141,18 +172,28 @@ describe("Ticket Service Workflow & Rules", () => {
         assigneeId: "new-tech-id",
       });
 
-      const targetDate = new Date("2026-11-26");
+      const futureDate = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
       const res = await assignTechnician({
         ticketId: "ticket-1",
         technicianId: "new-tech-id",
-        targetDate,
+        targetDate: futureDate,
         actor: { id: "admin-1", name: "Admin", role: Role.ADMIN },
       });
 
       expect(res.status).toBe(TicketStatus.ASSIGNED);
-      expect(db.ticketAssignment.updateMany).toHaveBeenCalled();
-      expect(db.ticketAssignment.create).toHaveBeenCalled();
+      expect(db.ticketAssignment.updateMany).toHaveBeenCalledWith({
+        where: { ticketId: "ticket-1", technicianId: "old-tech-id", unassignedAt: null },
+        data: { unassignedAt: expect.any(Date) },
+      });
+      expect(db.ticketAssignment.create).toHaveBeenCalledWith({
+        data: {
+          ticketId: "ticket-1",
+          technicianId: "new-tech-id",
+          assignedById: "admin-1",
+        },
+      });
       expect(db.ticketStatusHistory.create).toHaveBeenCalled();
+      expect(db.notification.create).toHaveBeenCalledTimes(2);
     });
   });
 

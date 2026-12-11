@@ -51,6 +51,7 @@ export function TriagePanel({
   const [selectedTech, setSelectedTech] = useState(currentAssigneeId || "");
 
   // Default suggested target date
+  const todayStr = new Date().toISOString().slice(0, 10);
   const defaultTargetDate = calculateSuggestedTargetDate(currentPriority)
     .toISOString()
     .slice(0, 10);
@@ -96,6 +97,10 @@ export function TriagePanel({
     }
     if (!targetDate) {
       toastError("Please select a target completion date");
+      return;
+    }
+    if (targetDate < todayStr) {
+      toastError("Target completion date cannot be in the past");
       return;
     }
 
@@ -312,6 +317,7 @@ export function TriagePanel({
               type="date"
               label="Target Completion Date"
               value={targetDate}
+              min={todayStr}
               onChange={(e) => setTargetDate(e.target.value)}
               hint={`Suggested working day target: ${calculateSuggestedTargetDate(currentPriority).toLocaleDateString()}`}
               required

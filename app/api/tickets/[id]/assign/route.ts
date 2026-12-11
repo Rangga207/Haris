@@ -42,6 +42,15 @@ export async function POST(
       );
     }
 
+    const startOfTodayUtc = new Date();
+    startOfTodayUtc.setUTCHours(0, 0, 0, 0);
+    if (parsedTargetDate.getTime() < startOfTodayUtc.getTime()) {
+      return NextResponse.json(
+        createErrorResponse("VALIDATION_ERROR", "Target completion date cannot be in the past"),
+        { status: 400 }
+      );
+    }
+
     const updated = await assignTechnician({
       ticketId: params.id,
       technicianId,
@@ -58,9 +67,14 @@ export async function POST(
   } catch (error) {
     console.error("POST /api/tickets/[id]/assign error:", error);
     const message = error instanceof Error ? error.message : "Failed to assign technician";
+    const status = message.includes("not found")
+      ? 404
+      : message.includes("terminal status")
+      ? 409
+      : 400;
     return NextResponse.json(
       createErrorResponse("ASSIGNMENT_ERROR", message),
-      { status: 400 }
+      { status }
     );
   }
 }

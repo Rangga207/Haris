@@ -1,6 +1,6 @@
 import { db } from "./db";
 import { Role, TicketStatus, Priority, AttachmentKind } from "@prisma/client";
-import { canTransition } from "./ticket-state";
+import { canTransition, isTerminalStatus } from "./ticket-state";
 import { calculateSuggestedPriority } from "./priority";
 import { dispatchTicketNotifications, createNotification } from "./notifications";
 
@@ -106,6 +106,16 @@ export async function assignTechnician(input: AssignTechnicianInput) {
     throw new Error("Only administrators can assign technicians.");
   }
 
+  if (!(targetDate instanceof Date) || isNaN(targetDate.getTime())) {
+    throw new Error("A valid target completion date is required.");
+  }
+
+  const startOfTodayUtc = new Date();
+  startOfTodayUtc.setUTCHours(0, 0, 0, 0);
+  if (targetDate.getTime() < startOfTodayUtc.getTime()) {
+    throw new Error("Target completion date cannot be in the past.");
+  }
+
   const ticket = await db.ticket.findUnique({
     where: { id: ticketId },
     include: { assignee: true, reporter: true },
@@ -113,6 +123,10 @@ export async function assignTechnician(input: AssignTechnicianInput) {
 
   if (!ticket) {
     throw new Error("Ticket not found.");
+  }
+
+  if (isTerminalStatus(ticket.status)) {
+    throw new Error(`Cannot assign technician to a ticket in terminal status '${ticket.status}'.`);
   }
 
   const technician = await db.user.findUnique({
