@@ -20,10 +20,17 @@ export async function PATCH(
       where: { id: params.id },
     });
 
-    if (!notification || notification.userId !== session.userId) {
+    if (!notification) {
       return NextResponse.json(
         createErrorResponse("NOT_FOUND", "Notification not found"),
         { status: 404 }
+      );
+    }
+
+    if (notification.userId !== session.userId) {
+      return NextResponse.json(
+        createErrorResponse("FORBIDDEN", "You cannot modify another user's notification"),
+        { status: 403 }
       );
     }
 

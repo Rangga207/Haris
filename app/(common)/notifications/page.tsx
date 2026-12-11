@@ -25,21 +25,35 @@ export default function NotificationsPage() {
   const { success: toastSuccess, error: toastError } = useToast();
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [userRole, setUserRole] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   const fetchNotifications = async () => {
     try {
-      const res = await fetch("/api/notifications");
+      const [res, meRes] = await Promise.all([
+        fetch("/api/notifications"),
+        fetch("/api/auth/me"),
+      ]);
       const data = await res.json();
       if (data.notifications) {
         setNotifications(data.notifications);
         setUnreadCount(data.unreadCount || 0);
+      }
+      if (meRes.ok) {
+        const meData = await meRes.json();
+        setUserRole(meData.user?.role || null);
       }
     } catch {
       toastError("Failed to load notifications");
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const getTicketHref = (ticketId: string) => {
+    if (userRole === "TECHNICIAN") return `/jobs/${ticketId}`;
+    if (userRole === "ADMIN" || userRole === "UNIT_HEAD") return `/tickets/${ticketId}`;
+    return `/requests/${ticketId}`;
   };
 
   useEffect(() => {
@@ -149,7 +163,7 @@ export default function NotificationsPage() {
                 <div className="flex items-center gap-2 flex-shrink-0">
                   {n.ticketId && (
                     <Link
-                      href={`/requests/${n.ticketId}`}
+                      href={getTicketHref(n.ticketId)}
                       className="p-1.5 rounded text-blue hover:bg-slate-100"
                       title="View Ticket"
                     >

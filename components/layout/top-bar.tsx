@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { Role } from "@prisma/client";
 import { Menu, LogOut, Bell } from "lucide-react";
 import { STRINGS } from "@/lib/constants/strings";
@@ -22,6 +22,7 @@ export function TopBar({
   title,
 }: TopBarProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const [unreadCount, setUnreadCount] = useState(unreadNotifications);
 
   useEffect(() => {
@@ -39,7 +40,7 @@ export function TopBar({
       }
     }
     loadUnreadCount();
-  }, []);
+  }, [pathname]);
 
   const handleLogout = async () => {
     try {
@@ -78,9 +79,9 @@ export function TopBar({
           title="Notifications"
         >
           <Bell className="w-5 h-5" />
-          {unreadNotifications > 0 && (
+          {unreadCount > 0 && (
             <span className="absolute top-1 right-1 w-4 h-4 bg-semantic-red text-white text-[10px] font-bold rounded-full flex items-center justify-center">
-              {unreadNotifications > 9 ? "9+" : unreadNotifications}
+              {unreadCount > 9 ? "9+" : unreadCount}
             </span>
           )}
         </button>
