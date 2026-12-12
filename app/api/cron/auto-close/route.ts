@@ -11,14 +11,19 @@ export const dynamic = "force-dynamic";
  */
 export async function POST(request: NextRequest) {
   try {
-    // 1. Check authorization via Bearer token (cron header) or Admin session
+    // 1. Check authorization via Bearer / x-cron-secret header or Admin session
     const authHeader = request.headers.get("authorization");
-    const cronSecret = process.env.CRON_SECRET || "campusfix-cron-internal-secret";
+    const cronHeader = request.headers.get("x-cron-secret");
+    const cronSecret = process.env.CRON_SECRET?.trim();
 
     let isAuthorized = false;
     let actorId: string | undefined;
 
-    if (authHeader && authHeader.replace("Bearer ", "") === cronSecret) {
+    if (
+      cronSecret &&
+      ((authHeader && authHeader.replace(/^Bearer\s+/i, "").trim() === cronSecret) ||
+        (cronHeader && cronHeader.trim() === cronSecret))
+    ) {
       isAuthorized = true;
     } else {
       const session = await getSession();

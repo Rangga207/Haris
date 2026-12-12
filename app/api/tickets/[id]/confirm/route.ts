@@ -34,9 +34,16 @@ export async function POST(
   } catch (error) {
     console.error("POST /api/tickets/[id]/confirm error:", error);
     const message = error instanceof Error ? error.message : "Failed to confirm ticket";
+    const status = message.includes("not found")
+      ? 404
+      : message.includes("Only the ticket reporter") || message.includes("own tickets")
+      ? 403
+      : message.includes("Must be in RESOLVED")
+      ? 409
+      : 400;
     return NextResponse.json(
       createErrorResponse("CONFIRM_ERROR", message),
-      { status: 400 }
+      { status }
     );
   }
 }

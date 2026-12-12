@@ -40,9 +40,16 @@ export async function POST(
   } catch (error) {
     console.error("POST /api/tickets/[id]/reopen error:", error);
     const message = error instanceof Error ? error.message : "Failed to reopen ticket";
+    const status = message.includes("not found")
+      ? 404
+      : message.includes("Only the ticket reporter") || message.includes("own tickets")
+      ? 403
+      : message.includes("Only RESOLVED tickets") || message.includes("window has expired")
+      ? 409
+      : 400;
     return NextResponse.json(
       createErrorResponse("REOPEN_ERROR", message),
-      { status: 400 }
+      { status }
     );
   }
 }
