@@ -14,6 +14,7 @@ import {
   Bell,
   Wrench,
   ShieldAlert,
+  Activity,
 } from "lucide-react";
 import { STRINGS } from "@/lib/constants/strings";
 import { cn } from "../ui/button";
@@ -61,6 +62,12 @@ export function Sidebar({ userRole, className, onNavigate }: SidebarProps) {
             matchPrefix: "/inbox",
           },
           {
+            href: "/admin/workload",
+            label: STRINGS.nav.workload,
+            icon: Activity,
+            matchPrefix: "/admin/workload",
+          },
+          {
             href: "/tickets/new",
             label: "Create on Behalf",
             icon: PlusCircle,
@@ -71,6 +78,12 @@ export function Sidebar({ userRole, className, onNavigate }: SidebarProps) {
             label: STRINGS.nav.dashboard,
             icon: LayoutDashboard,
             matchPrefix: "/dashboard",
+          },
+          {
+            href: "/admin/workload",
+            label: STRINGS.nav.workload,
+            icon: Activity,
+            matchPrefix: "/admin/workload",
           },
           {
             href: "/admin/master-data",
@@ -117,10 +130,22 @@ export function Sidebar({ userRole, className, onNavigate }: SidebarProps) {
             matchPrefix: "/dashboard",
           },
           {
+            href: "/admin/workload",
+            label: STRINGS.nav.workload,
+            icon: Activity,
+            matchPrefix: "/admin/workload",
+          },
+          {
             href: "/inbox",
             label: STRINGS.nav.inbox,
             icon: Inbox,
             matchPrefix: "/inbox",
+          },
+          {
+            href: "/admin/workload",
+            label: STRINGS.nav.workload,
+            icon: Activity,
+            matchPrefix: "/admin/workload",
           },
           {
             href: "/notifications",
