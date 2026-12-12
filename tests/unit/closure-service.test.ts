@@ -4,6 +4,7 @@ import {
   confirmTicketResolution,
   reopenTicket,
   submitTicketFeedback,
+  findDuplicateTickets,
   mergeDuplicateTicket,
   autoCloseResolvedTickets,
 } from "@/lib/closure-service";
@@ -89,7 +90,10 @@ describe("Closure & Post-Resolution Logic", () => {
       expect(db.feedback.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { ticketId: "ticket-1" },
-          create: expect.objectContaining({ rating: 5, comment: "Excellent repair speed!" }),
+          create: expect.objectContaining({
+            rating: 5,
+            comment: "Excellent repair speed!",
+          }),
         })
       );
     });
@@ -107,6 +111,28 @@ describe("Closure & Post-Resolution Logic", () => {
           actor: { id: "reporter-1", name: "Siti", role: Role.REPORTER },
         })
       ).rejects.toThrow(/must be in resolved status/i);
+    });
+
+    it("rejects confirmation when ticket not found or reporter does not own ticket", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce(null);
+      await expect(
+        confirmTicketResolution({
+          ticketId: "missing",
+          actor: { id: "reporter-1", name: "Siti", role: Role.REPORTER },
+        })
+      ).rejects.toThrow("Ticket not found.");
+
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: "ticket-1",
+        status: TicketStatus.RESOLVED,
+        reporterId: "other-reporter",
+      });
+      await expect(
+        confirmTicketResolution({
+          ticketId: "ticket-1",
+          actor: { id: "reporter-1", name: "Siti", role: Role.REPORTER },
+        })
+      ).rejects.toThrow(/only confirm resolution of your own tickets/i);
     });
   });
 
@@ -152,9 +178,7 @@ describe("Closure & Post-Resolution Logic", () => {
         status: TicketStatus.REOPENED,
       });
 
-      (db.user.findMany as jest.Mock).mockResolvedValue([
-        { id: "admin-1" },
-      ]);
+      (db.user.findMany as jest.Mock).mockResolvedValue([{ id: "admin-1" }]);
 
       const res = await reopenTicket({
         ticketId: "ticket-1",
@@ -164,6 +188,104 @@ describe("Closure & Post-Resolution Logic", () => {
 
       expect(res.status).toBe(TicketStatus.REOPENED);
       expect(db.ticketStatusHistory.create).toHaveBeenCalled();
+    });
+
+    it("rejects reopen when ticket missing, owned by another reporter, or not RESOLVED", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce(null);
+      await expect(
+        reopenTicket({
+          ticketId: "missing",
+          reason: "Still broken",
+          actor: { id: "reporter-1", name: "Siti", role: Role.REPORTER },
+        })
+      ).rejects.toThrow("Ticket not found.");
+
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: "ticket-1",
+        status: TicketStatus.RESOLVED,
+        reporterId: "other",
+      });
+      await expect(
+        reopenTicket({
+          ticketId: "ticket-1",
+          reason: "Still broken",
+          actor: { id: "reporter-1", name: "Siti", role: Role.REPORTER },
+        })
+      ).rejects.toThrow(/only reopen your own tickets/i);
+
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: "ticket-1",
+        status: TicketStatus.IN_PROGRESS,
+        reporterId: "reporter-1",
+      });
+      await expect(
+        reopenTicket({
+          ticketId: "ticket-1",
+          reason: "Still broken",
+          actor: { id: "reporter-1", name: "Siti", role: Role.REPORTER },
+        })
+      ).rejects.toThrow(/only resolved tickets can be reopened/i);
+    });
+  });
+
+  describe("submitTicketFeedback & findDuplicateTickets", () => {
+    it("validates rating range, ticket ownership, and saves feedback", async () => {
+      await expect(
+        submitTicketFeedback({
+          ticketId: "t1",
+          rating: 6,
+          actor: { id: "rep-1", role: Role.REPORTER },
+        })
+      ).rejects.toThrow(/between 1 and 5/i);
+
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce(null);
+      await expect(
+        submitTicketFeedback({
+          ticketId: "missing",
+          rating: 4,
+          actor: { id: "rep-1", role: Role.REPORTER },
+        })
+      ).rejects.toThrow("Ticket not found.");
+
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: "t1",
+        reporterId: "other-rep",
+      });
+      await expect(
+        submitTicketFeedback({
+          ticketId: "t1",
+          rating: 4,
+          actor: { id: "rep-1", role: Role.REPORTER },
+        })
+      ).rejects.toThrow(/only submit feedback for your own tickets/i);
+
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: "t1",
+        reporterId: "rep-1",
+      });
+      (db.feedback.upsert as jest.Mock).mockResolvedValueOnce({
+        id: "fb-1",
+        rating: 4,
+      });
+      const fb = await submitTicketFeedback({
+        ticketId: "t1",
+        rating: 4,
+        comment: "Good job",
+        actor: { id: "rep-1", role: Role.REPORTER },
+      });
+      expect(fb.rating).toBe(4);
+    });
+
+    it("queries potential duplicate tickets in the same room and category", async () => {
+      (db.ticket.findMany as jest.Mock).mockResolvedValueOnce([
+        { id: "dup-1" },
+      ]);
+      const dups = await findDuplicateTickets({
+        ticketId: "t-main",
+        roomId: "room-1",
+        categoryId: "cat-1",
+      });
+      expect(dups).toHaveLength(1);
     });
   });
 
@@ -209,13 +331,56 @@ describe("Closure & Post-Resolution Logic", () => {
         })
       ).rejects.toThrow(/only administrators/i);
     });
+
+    it("rejects self-merge, missing tickets, and non-SUBMITTED secondary tickets", async () => {
+      await expect(
+        mergeDuplicateTicket({
+          ticketId: "t-1",
+          primaryTicketId: "t-1",
+          actor: { id: "admin-1", name: "Admin", role: Role.ADMIN },
+        })
+      ).rejects.toThrow(/into itself/i);
+
+      (db.ticket.findUnique as jest.Mock)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ id: "t-primary" });
+      await expect(
+        mergeDuplicateTicket({
+          ticketId: "missing",
+          primaryTicketId: "t-primary",
+          actor: { id: "admin-1", name: "Admin", role: Role.ADMIN },
+        })
+      ).rejects.toThrow("Secondary ticket not found.");
+
+      (db.ticket.findUnique as jest.Mock)
+        .mockResolvedValueOnce({
+          id: "t-sec",
+          status: TicketStatus.IN_PROGRESS,
+        })
+        .mockResolvedValueOnce({ id: "t-primary" });
+      await expect(
+        mergeDuplicateTicket({
+          ticketId: "t-sec",
+          primaryTicketId: "t-primary",
+          actor: { id: "admin-1", name: "Admin", role: Role.ADMIN },
+        })
+      ).rejects.toThrow(/Only SUBMITTED tickets can be merged/i);
+    });
   });
 
   describe("autoCloseResolvedTickets", () => {
     it("auto-closes eligible tickets resolved more than 3 days ago", async () => {
       (db.ticket.findMany as jest.Mock).mockResolvedValue([
-        { id: "ticket-10", ticketNo: "CF-202611-0010", reporterId: "reporter-1" },
-        { id: "ticket-11", ticketNo: "CF-202611-0011", reporterId: "reporter-2" },
+        {
+          id: "ticket-10",
+          ticketNo: "CF-202611-0010",
+          reporterId: "reporter-1",
+        },
+        {
+          id: "ticket-11",
+          ticketNo: "CF-202611-0011",
+          reporterId: "reporter-2",
+        },
       ]);
 
       (db.ticket.update as jest.Mock).mockResolvedValue({});

@@ -94,6 +94,44 @@ describe("Ticket Service Workflow & Rules", () => {
       expect(updated.priority).toBe(Priority.HIGH);
       expect(db.ticketStatusHistory.create).toHaveBeenCalled();
     });
+
+    it("throws error if ticket does not exist", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValue(null);
+      await expect(
+        updateTicketPriority({
+          ticketId: "missing-ticket",
+          newPriority: Priority.LOW,
+          reason: "test",
+          actor: { id: "admin-1", name: "Admin", role: Role.ADMIN },
+        })
+      ).rejects.toThrow("Ticket not found.");
+    });
+
+    it("confirms suggested priority without reason and notifies assignee if assigned", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValue({
+        id: "ticket-1",
+        ticketNo: "CF-202612-0001",
+        status: TicketStatus.SUBMITTED,
+        priority: Priority.MEDIUM,
+        isSafetyHazard: false,
+        category: { name: "Electrical" },
+        reporterId: "user-1",
+        assigneeId: "tech-1",
+      });
+      (db.ticket.update as jest.Mock).mockResolvedValue({
+        id: "ticket-1",
+        priority: Priority.MEDIUM,
+      });
+
+      const updated = await updateTicketPriority({
+        ticketId: "ticket-1",
+        newPriority: Priority.MEDIUM,
+        actor: { id: "admin-1", name: "Admin", role: Role.ADMIN },
+      });
+
+      expect(updated.priority).toBe(Priority.MEDIUM);
+      expect(db.notification.create).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe("assignTechnician", () => {
@@ -116,6 +154,66 @@ describe("Ticket Service Workflow & Rules", () => {
           actor: { id: "admin-1", name: "Admin", role: Role.ADMIN },
         })
       ).rejects.toThrow(/not an active technician/i);
+    });
+
+    it("rejects assignment by non-admin or when ticket is not found", async () => {
+      await expect(
+        assignTechnician({
+          ticketId: "ticket-1",
+          technicianId: "tech-1",
+          targetDate: new Date(Date.now() + 86400000),
+          actor: { id: "rep-1", name: "Rep", role: Role.REPORTER },
+        })
+      ).rejects.toThrow("Only administrators can assign technicians.");
+
+      (db.ticket.findUnique as jest.Mock).mockResolvedValue(null);
+      await expect(
+        assignTechnician({
+          ticketId: "missing",
+          technicianId: "tech-1",
+          targetDate: new Date(Date.now() + 86400000),
+          actor: { id: "admin-1", name: "Admin", role: Role.ADMIN },
+        })
+      ).rejects.toThrow("Ticket not found.");
+    });
+
+    it("preserves IN_PROGRESS status during reassignment with note", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValue({
+        id: "ticket-1",
+        ticketNo: "CF-202612-0002",
+        status: TicketStatus.IN_PROGRESS,
+        reporterId: "user-1",
+        assigneeId: "old-tech",
+        assignee: { name: "Old Tech" },
+      });
+      (db.user.findUnique as jest.Mock).mockResolvedValue({
+        id: "new-tech",
+        name: "New Tech",
+        role: Role.TECHNICIAN,
+        isActive: true,
+      });
+      (db.ticket.update as jest.Mock).mockResolvedValue({
+        id: "ticket-1",
+        status: TicketStatus.IN_PROGRESS,
+        assigneeId: "new-tech",
+      });
+
+      const res = await assignTechnician({
+        ticketId: "ticket-1",
+        technicianId: "new-tech",
+        targetDate: new Date(Date.now() + 86400000),
+        note: "Covering shift change",
+        actor: { id: "admin-1", name: "Admin", role: Role.ADMIN },
+      });
+
+      expect(res.status).toBe(TicketStatus.IN_PROGRESS);
+      expect(db.ticketStatusHistory.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            note: expect.stringContaining("Covering shift change"),
+          }),
+        })
+      );
     });
 
     it("rejects target completion dates in the past", async () => {
@@ -182,7 +280,11 @@ describe("Ticket Service Workflow & Rules", () => {
 
       expect(res.status).toBe(TicketStatus.ASSIGNED);
       expect(db.ticketAssignment.updateMany).toHaveBeenCalledWith({
-        where: { ticketId: "ticket-1", technicianId: "old-tech-id", unassignedAt: null },
+        where: {
+          ticketId: "ticket-1",
+          technicianId: "old-tech-id",
+          unassignedAt: null,
+        },
         data: { unassignedAt: expect.any(Date) },
       });
       expect(db.ticketAssignment.create).toHaveBeenCalledWith({
@@ -209,7 +311,11 @@ describe("Ticket Service Workflow & Rules", () => {
         transitionTicketStatus({
           ticketId: "ticket-1",
           toStatus: TicketStatus.IN_PROGRESS,
-          actor: { id: "intruder-tech-id", name: "Other Tech", role: Role.TECHNICIAN },
+          actor: {
+            id: "intruder-tech-id",
+            name: "Other Tech",
+            role: Role.TECHNICIAN,
+          },
         })
       ).rejects.toThrow(/only update tickets assigned directly to you/i);
     });
@@ -227,7 +333,11 @@ describe("Ticket Service Workflow & Rules", () => {
           ticketId: "ticket-1",
           toStatus: TicketStatus.RESOLVED,
           note: "", // missing notes
-          actor: { id: "assigned-tech-id", name: "Tech", role: Role.TECHNICIAN },
+          actor: {
+            id: "assigned-tech-id",
+            name: "Tech",
+            role: Role.TECHNICIAN,
+          },
         })
       ).rejects.toThrow(/completion notes are required/i);
     });
@@ -244,7 +354,11 @@ describe("Ticket Service Workflow & Rules", () => {
           ticketId: "ticket-1",
           toStatus: TicketStatus.ON_HOLD,
           reason: "", // missing reason
-          actor: { id: "assigned-tech-id", name: "Tech", role: Role.TECHNICIAN },
+          actor: {
+            id: "assigned-tech-id",
+            name: "Tech",
+            role: Role.TECHNICIAN,
+          },
         })
       ).rejects.toThrow(/reason is required/i);
     });
@@ -273,6 +387,85 @@ describe("Ticket Service Workflow & Rules", () => {
 
       expect(res.status).toBe(TicketStatus.RESOLVED);
       expect(db.ticketStatusHistory.create).toHaveBeenCalled();
+    });
+
+    it("throws when ticket is missing or transition is invalid", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce(null);
+      await expect(
+        transitionTicketStatus({
+          ticketId: "missing",
+          toStatus: TicketStatus.TRIAGED,
+          actor: { id: "admin-1", name: "Admin", role: Role.ADMIN },
+        })
+      ).rejects.toThrow("Ticket not found.");
+
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: "ticket-1",
+        status: TicketStatus.SUBMITTED,
+      });
+      await expect(
+        transitionTicketStatus({
+          ticketId: "ticket-1",
+          toStatus: TicketStatus.RESOLVED,
+          actor: { id: "tech-1", name: "Tech", role: Role.TECHNICIAN },
+        })
+      ).rejects.toThrow(/not permitted/i);
+    });
+
+    it("clears holdReason when resuming ON_HOLD -> IN_PROGRESS and saves afterPhotoUrl on RESOLVED", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: "ticket-1",
+        ticketNo: "CF-202612-0005",
+        status: TicketStatus.ON_HOLD,
+        assigneeId: "tech-1",
+        reporterId: "user-1",
+      });
+      (db.ticket.update as jest.Mock).mockResolvedValueOnce({
+        id: "ticket-1",
+        status: TicketStatus.IN_PROGRESS,
+        holdReason: null,
+      });
+
+      await transitionTicketStatus({
+        ticketId: "ticket-1",
+        toStatus: TicketStatus.IN_PROGRESS,
+        actor: { id: "tech-1", name: "Tech", role: Role.TECHNICIAN },
+      });
+
+      expect(db.ticket.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            holdReason: null,
+            status: TicketStatus.IN_PROGRESS,
+          }),
+        })
+      );
+
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: "ticket-1",
+        ticketNo: "CF-202612-0005",
+        status: TicketStatus.IN_PROGRESS,
+        assigneeId: "tech-1",
+        reporterId: "user-1",
+      });
+      (db.ticket.update as jest.Mock).mockResolvedValueOnce({
+        id: "ticket-1",
+        status: TicketStatus.RESOLVED,
+      });
+
+      await transitionTicketStatus({
+        ticketId: "ticket-1",
+        toStatus: TicketStatus.RESOLVED,
+        note: "Fixed with new valve",
+        afterPhotoUrl: "/uploads/after.jpg",
+        actor: { id: "tech-1", name: "Tech", role: Role.TECHNICIAN },
+      });
+
+      expect(db.ticketAttachment.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ fileUrl: "/uploads/after.jpg" }),
+        })
+      );
     });
   });
 });
