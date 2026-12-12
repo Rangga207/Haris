@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
 import { TicketStatus } from "@prisma/client";
-import { createErrorResponse } from "@/lib/validators";
+import { createErrorResponse, updateStatusSchema } from "@/lib/validators";
 import { transitionTicketStatus } from "@/lib/ticket-service";
 import { parseOptionalPhotoUpload } from "@/lib/storage";
 
@@ -18,18 +18,18 @@ export async function POST(
       );
     }
 
-    let toStatus: TicketStatus | undefined;
-    let note: string | undefined;
-    let reason: string | undefined;
+    let rawStatus: unknown;
+    let rawNote: unknown;
+    let rawReason: unknown;
     let afterPhotoUrl: string | undefined;
 
     const contentType = request.headers.get("content-type") || "";
 
     if (contentType.includes("multipart/form-data")) {
       const formData = await request.formData();
-      toStatus = formData.get("status") as TicketStatus;
-      note = (formData.get("note") as string) || undefined;
-      reason = (formData.get("reason") as string) || undefined;
+      rawStatus = formData.get("status");
+      rawNote = formData.get("note") || undefined;
+      rawReason = formData.get("reason") || undefined;
       const photoEntry = formData.get("photo");
 
       if (photoEntry) {
@@ -48,23 +48,33 @@ export async function POST(
       }
     } else {
       const body = await request.json();
-      toStatus = body.status as TicketStatus;
-      note = body.note;
-      reason = body.reason;
+      rawStatus = body?.status;
+      rawNote = body?.note;
+      rawReason = body?.reason;
     }
 
-    if (!toStatus || !Object.values(TicketStatus).includes(toStatus)) {
+    const parsed = updateStatusSchema.safeParse({
+      status: rawStatus,
+      note: rawNote,
+      reason: rawReason,
+    });
+
+    if (!parsed.success) {
       return NextResponse.json(
-        createErrorResponse("VALIDATION_ERROR", "A valid target status is required"),
+        createErrorResponse(
+          "VALIDATION_ERROR",
+          parsed.error.errors[0]?.message || "Invalid status transition payload",
+          parsed.error.format()
+        ),
         { status: 400 }
       );
     }
 
     const updated = await transitionTicketStatus({
       ticketId: params.id,
-      toStatus,
-      note,
-      reason,
+      toStatus: parsed.data.status as TicketStatus,
+      note: parsed.data.note,
+      reason: parsed.data.reason,
       afterPhotoUrl,
       actor: {
         id: session.userId,
@@ -77,7 +87,15 @@ export async function POST(
   } catch (error) {
     console.error("POST /api/tickets/[id]/status error:", error);
     const message = error instanceof Error ? error.message : "Transition failed";
-    const status = message.includes("not permitted") || message.includes("terminal") ? 409 : 400;
+    const status = message.includes("not found")
+      ? 404
+      : message.includes("own tickets") ||
+        message.includes("assigned directly to you") ||
+        message.includes("not authorized")
+      ? 403
+      : message.includes("not permitted") || message.includes("terminal")
+      ? 409
+      : 400;
     return NextResponse.json(
       createErrorResponse("TRANSITION_ERROR", message),
       { status }

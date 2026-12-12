@@ -232,11 +232,13 @@ export async function transitionTicketStatus(input: TransitionStatusInput) {
 
   const rule = check.rule;
 
-  // 2. Technician scoping check: Technician must be current assignee
-  if (actor.role === Role.TECHNICIAN) {
-    if (ticket.assigneeId !== actor.id) {
-      throw new Error("You can only update tickets assigned directly to you.");
-    }
+  // 2. Ownership / assignment scoping checks
+  if (actor.role === Role.TECHNICIAN && ticket.assigneeId !== actor.id) {
+    throw new Error("You can only update tickets assigned directly to you.");
+  }
+
+  if (actor.role === Role.REPORTER && ticket.reporterId !== actor.id) {
+    throw new Error("You can only update your own tickets.");
   }
 
   // 3. Validation for required notes / reasons
