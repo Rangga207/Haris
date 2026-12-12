@@ -47,4 +47,8 @@ jobs:
           npm install --global vercel@latest
           vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
           vercel build --prod --token="$VERCEL_TOKEN"
-          vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN"
+          DEPLOY_URL=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
+          echo "Deployed URL: $DEPLOY_URL" >> "$GITHUB_STEP_SUMMARY"
+
+          echo "Running post-deployment health & login page smoke test..."
+          BASE_URL="$DEPLOY_URL" node scripts/smoke-test.mjs --health-only
