@@ -1,5 +1,3 @@
-import nodemailer from "nodemailer";
-
 export const EMAIL_NOTIFY_STATUSES = new Set([
   "ASSIGNED",
   "IN_PROGRESS",
@@ -73,6 +71,7 @@ export async function sendTicketStatusEmail(
   const from = process.env.EMAIL_FROM?.trim() || "CampusFix <no-reply@campusfix.edu>";
 
   try {
+    const nodemailer = (await import("nodemailer")).default;
     const transporter = nodemailer.createTransport({
       host,
       port,

@@ -2,18 +2,9 @@ import { db } from "./db";
 import { TicketStatus, Role, Priority } from "@prisma/client";
 import { canTransition } from "./ticket-state";
 import { createNotification } from "./notifications";
+import { AUTO_CLOSE_WINDOW_HOURS, isWithinReopenWindow } from "./reopen-window";
 
-export const AUTO_CLOSE_WINDOW_HOURS = 72; // 3 days
-
-/**
- * Checks if a ticket in RESOLVED status is within the 3-day reopen window.
- */
-export function isWithinReopenWindow(resolvedAt: Date | string | null | undefined, now: Date = new Date()): boolean {
-  if (!resolvedAt) return false;
-  const resolvedTime = new Date(resolvedAt).getTime();
-  const diffHours = (now.getTime() - resolvedTime) / (1000 * 60 * 60);
-  return diffHours <= AUTO_CLOSE_WINDOW_HOURS;
-}
+export { AUTO_CLOSE_WINDOW_HOURS, isWithinReopenWindow };
 
 /**
  * Reporter confirms resolution and moves ticket to CLOSED. Optionally saves feedback.

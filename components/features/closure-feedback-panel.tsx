@@ -7,7 +7,7 @@ import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
 import { useToast } from "../ui/toast";
 import { Star, CheckCircle2, RotateCcw, MessageSquare, AlertCircle } from "lucide-react";
-import { isWithinReopenWindow } from "@/lib/closure-service";
+import { isWithinReopenWindow } from "@/lib/reopen-window";
 
 interface ClosureFeedbackPanelProps {
   ticketId: string;
