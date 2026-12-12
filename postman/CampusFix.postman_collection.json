@@ -6,16 +6,15 @@
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://localhost:3000",
-      "type": "string"
-    },
-    {
-      "key": "sampleTicketId",
-      "value": "",
-      "type": "string"
-    }
+    { "key": "baseUrl", "value": "http://localhost:3000", "type": "string" },
+    { "key": "buildingId", "value": "", "type": "string" },
+    { "key": "newBuildingId", "value": "", "type": "string" },
+    { "key": "roomId", "value": "", "type": "string" },
+    { "key": "categoryId", "value": "", "type": "string" },
+    { "key": "technicianId", "value": "", "type": "string" },
+    { "key": "sampleTicketId", "value": "", "type": "string" },
+    { "key": "duplicateTicketId", "value": "", "type": "string" },
+    { "key": "futureTargetDate", "value": "", "type": "string" }
   ],
   "item": [
     {
@@ -23,6 +22,18 @@
       "item": [
         {
           "name": "System Health Status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Health check returns 200 OK', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Database is connected', function () { pm.expect(pm.response.json().database).to.eql('connected'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -39,48 +50,21 @@
       "name": "Auth",
       "item": [
         {
-          "name": "Login (Admin)",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"admin@campusfix.edu\",\n  \"password\": \"Password123!\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "login"]
-            }
-          }
-        },
-        {
-          "name": "Login (Technician)",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"tech.electrical@campusfix.edu\",\n  \"password\": \"Password123!\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/login",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "login"]
-            }
-          }
-        },
-        {
           "name": "Login (Reporter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Reporter login succeeds', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"reporter1@campusfix.edu\",\n  \"password\": \"Password123!\"\n}"
@@ -93,7 +77,73 @@
           }
         },
         {
+          "name": "Login (Technician)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Technician login succeeds', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tech.electrical@campusfix.edu\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Login (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin login succeeds', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@campusfix.edu\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
           "name": "Current Session (Me)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Current session returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Role is ADMIN', function () { pm.expect(pm.response.json().user.role).to.eql('ADMIN'); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -101,18 +151,6 @@
               "raw": "{{baseUrl}}/api/auth/me",
               "host": ["{{baseUrl}}"],
               "path": ["api", "auth", "me"]
-            }
-          }
-        },
-        {
-          "name": "Logout",
-          "request": {
-            "method": "POST",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/auth/logout",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "auth", "logout"]
             }
           }
         }
@@ -123,6 +161,19 @@
       "item": [
         {
           "name": "List Active Buildings",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Buildings returns 200', function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json();",
+                  "pm.collectionVariables.set('buildingId', data.buildings[0].id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -135,18 +186,45 @@
         },
         {
           "name": "List Rooms for Building",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Rooms returns 200', function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json();",
+                  "pm.collectionVariables.set('roomId', data.rooms[0].id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{baseUrl}}/api/buildings/replace-with-building-id/rooms",
+              "raw": "{{baseUrl}}/api/buildings/{{buildingId}}/rooms",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "buildings", "replace-with-building-id", "rooms"]
+              "path": ["api", "buildings", "{{buildingId}}", "rooms"]
             }
           }
         },
         {
           "name": "List Categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Categories returns 200', function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json();",
+                  "var elec = data.categories.find(function (c) { return c.name === 'Electrical'; }) || data.categories[0];",
+                  "pm.collectionVariables.set('categoryId', elec.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -159,6 +237,20 @@
         },
         {
           "name": "List Technicians with Workload",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Technicians returns 200', function () { pm.response.to.have.status(200); });",
+                  "var data = pm.response.json();",
+                  "var tech = data.technicians.find(function (t) { return (t.specialization || '').toLowerCase() === 'electrical'; }) || data.technicians[0];",
+                  "pm.collectionVariables.set('technicianId', tech.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -171,12 +263,24 @@
         },
         {
           "name": "Create Building (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Create building returns 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('newBuildingId', pm.response.json().building.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"code\": \"ENG-B\",\n  \"name\": \"Engineering Complex Tower B\"\n}"
+              "raw": "{\n  \"code\": \"PM-{{$timestamp}}\",\n  \"name\": \"Postman Test Building\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/buildings",
@@ -187,12 +291,23 @@
         },
         {
           "name": "Create Room (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Create room returns 201', function () { pm.response.to.have.status(201); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"buildingId\": \"replace-with-building-id\",\n  \"name\": \"Lab Simulation 205\",\n  \"floor\": \"2nd Floor\"\n}"
+              "raw": "{\n  \"buildingId\": \"{{newBuildingId}}\",\n  \"name\": \"Lab Simulation 205\",\n  \"floor\": \"2nd Floor\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/rooms",
@@ -203,12 +318,23 @@
         },
         {
           "name": "Create Category (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Create category returns 201', function () { pm.response.to.have.status(201); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Elevator & Access\",\n  \"defaultPriority\": \"HIGH\"\n}"
+              "raw": "{\n  \"name\": \"Elevator & Access {{$timestamp}}\",\n  \"defaultPriority\": \"HIGH\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/categories",
@@ -219,6 +345,17 @@
         },
         {
           "name": "List All Users Including Inactive (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Users returns 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -232,12 +369,23 @@
         },
         {
           "name": "Create User (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Create user returns 201', function () { pm.response.to.have.status(201); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Bambang Technician\",\n  \"email\": \"tech.general@campusfix.edu\",\n  \"password\": \"Password123!\",\n  \"role\": \"TECHNICIAN\",\n  \"specialization\": \"general\",\n  \"phone\": \"+62 812-0000-1111\"\n}"
+              "raw": "{\n  \"name\": \"Bambang Technician\",\n  \"email\": \"tech.newman.{{$timestamp}}@campusfix.edu\",\n  \"password\": \"Password123!\",\n  \"role\": \"TECHNICIAN\",\n  \"specialization\": \"general\",\n  \"phone\": \"+62 812-0000-1111\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/users",
@@ -252,19 +400,116 @@
       "name": "Tickets & Workflow",
       "item": [
         {
+          "name": "Login as Reporter Before Submission",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Reporter login succeeds', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"reporter1@campusfix.edu\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
           "name": "Create Ticket (Multipart with Optional Photo)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Ticket created 201', function () { pm.response.to.have.status(201); });",
+                  "var ticket = pm.response.json().ticket;",
+                  "pm.collectionVariables.set('sampleTicketId', ticket.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
             "body": {
               "mode": "formdata",
               "formdata": [
-                { "key": "buildingId", "value": "replace-with-building-id", "type": "text" },
-                { "key": "roomId", "value": "replace-with-room-id", "type": "text" },
-                { "key": "categoryId", "value": "replace-with-category-id", "type": "text" },
-                { "key": "description", "value": "Broken classroom projector and exposed cable.", "type": "text" },
-                { "key": "isSafetyHazard", "value": "false", "type": "text" },
-                { "key": "photo", "type": "file", "src": [] }
+                {
+                  "key": "buildingId",
+                  "value": "{{buildingId}}",
+                  "type": "text"
+                },
+                { "key": "roomId", "value": "{{roomId}}", "type": "text" },
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Broken classroom projector and exposed cable.",
+                  "type": "text"
+                },
+                { "key": "isSafetyHazard", "value": "false", "type": "text" }
+              ]
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tickets"]
+            }
+          }
+        },
+        {
+          "name": "Create Secondary Duplicate Ticket",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Duplicate ticket created 201', function () { pm.response.to.have.status(201); });",
+                  "pm.collectionVariables.set('duplicateTicketId', pm.response.json().ticket.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "buildingId",
+                  "value": "{{buildingId}}",
+                  "type": "text"
+                },
+                { "key": "roomId", "value": "{{roomId}}", "type": "text" },
+                {
+                  "key": "categoryId",
+                  "value": "{{categoryId}}",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Duplicate report: projector still flickering in same room.",
+                  "type": "text"
+                },
+                { "key": "isSafetyHazard", "value": "false", "type": "text" }
               ]
             },
             "url": {
@@ -276,6 +521,17 @@
         },
         {
           "name": "List Tickets (Role Scoped & Filtered)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('List tickets returns 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -292,6 +548,17 @@
         },
         {
           "name": "Get Ticket Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Ticket detail returns 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -304,6 +571,17 @@
         },
         {
           "name": "Get Ticket Status History",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Ticket history returns 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -315,12 +593,48 @@
           }
         },
         {
+          "name": "Login as Admin for Triage",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin login succeeds', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@campusfix.edu\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
           "name": "Update Priority (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Priority updated 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"priority\": \"HIGH\",\n  \"reason\": \"High traffic examination room, repair required immediately.\"\n}"
@@ -334,14 +648,33 @@
         },
         {
           "name": "Assign Technician & Target Date (Admin)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "var future = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString();",
+                  "pm.collectionVariables.set('futureTargetDate', future);"
+                ],
+                "type": "text/javascript"
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Technician assigned 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"technicianId\": \"replace-with-tech-uuid\",\n  \"targetDate\": \"2026-11-26T16:00:00.000Z\",\n  \"note\": \"Please inspect electrical breaker box upon arrival.\"\n}"
+              "raw": "{\n  \"technicianId\": \"{{technicianId}}\",\n  \"targetDate\": \"{{futureTargetDate}}\",\n  \"note\": \"Please inspect electrical breaker box upon arrival.\"\n}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/tickets/{{sampleTicketId}}/assign",
@@ -351,12 +684,98 @@
           }
         },
         {
-          "name": "Transition Status (Start / Hold / Resolve)",
+          "name": "Check Duplicate Tickets",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Duplicate lookup returns 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{duplicateTicketId}}/merge",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tickets", "{{duplicateTicketId}}", "merge"]
+            }
+          }
+        },
+        {
+          "name": "Merge Duplicate Ticket (Admin)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Merge duplicate succeeds 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"primaryTicketId\": \"{{sampleTicketId}}\",\n  \"reason\": \"Duplicate complaint reported for same room.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{duplicateTicketId}}/merge",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tickets", "{{duplicateTicketId}}", "merge"]
+            }
+          }
+        },
+        {
+          "name": "Login as Technician to Work Job",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Technician login succeeds', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tech.electrical@campusfix.edu\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Transition Status (Start: IN_PROGRESS)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Moved to IN_PROGRESS 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"IN_PROGRESS\",\n  \"note\": \"Starting site diagnostic now.\"\n}"
@@ -369,32 +788,29 @@
           }
         },
         {
-          "name": "Check Duplicate Tickets",
-          "request": {
-            "method": "GET",
-            "header": [],
-            "url": {
-              "raw": "{{baseUrl}}/api/tickets/{{sampleTicketId}}/duplicates",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "tickets", "{{sampleTicketId}}", "duplicates"]
+          "name": "Transition Status (Resolve: RESOLVED)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Moved to RESOLVED 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
             }
-          }
-        },
-        {
-          "name": "Merge Duplicate Ticket (Admin)",
+          ],
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"primaryTicketId\": \"replace-with-primary-ticket-id\",\n  \"reason\": \"Duplicate complaint reported for same room.\"\n}"
+              "raw": "{\n  \"status\": \"RESOLVED\",\n  \"note\": \"Projector power cable replaced and tested.\"\n}"
             },
             "url": {
-              "raw": "{{baseUrl}}/api/tickets/{{sampleTicketId}}/merge",
+              "raw": "{{baseUrl}}/api/tickets/{{sampleTicketId}}/status",
               "host": ["{{baseUrl}}"],
-              "path": ["api", "tickets", "{{sampleTicketId}}", "merge"]
+              "path": ["api", "tickets", "{{sampleTicketId}}", "status"]
             }
           }
         }
@@ -404,12 +820,48 @@
       "name": "Closure & Feedback",
       "item": [
         {
-          "name": "Confirm Resolution (Reporter)",
+          "name": "Login as Reporter for Closure",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Reporter login succeeds', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"reporter1@campusfix.edu\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
+          "name": "Confirm Resolution (Reporter)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Confirm closure returns 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Quick repair, thank you!\"\n}"
@@ -422,30 +874,21 @@
           }
         },
         {
-          "name": "Reopen Ticket (Reporter within 3 Days)",
-          "request": {
-            "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"reason\": \"Light flickering began again shortly after technician left.\"\n}"
-            },
-            "url": {
-              "raw": "{{baseUrl}}/api/tickets/{{sampleTicketId}}/reopen",
-              "host": ["{{baseUrl}}"],
-              "path": ["api", "tickets", "{{sampleTicketId}}", "reopen"]
-            }
-          }
-        },
-        {
           "name": "Submit Feedback Rating",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Feedback submitted 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
-            "header": [
-              { "key": "Content-Type", "value": "application/json" }
-            ],
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"rating\": 4,\n  \"comment\": \"Clean and professional work.\"\n}"
@@ -463,7 +906,45 @@
       "name": "Dashboard & Reports",
       "item": [
         {
+          "name": "Login as Admin for Analytics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Admin login succeeds', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@campusfix.edu\",\n  \"password\": \"Password123!\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "login"]
+            }
+          }
+        },
+        {
           "name": "Executive Summary Metrics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Dashboard summary returns 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -476,6 +957,17 @@
         },
         {
           "name": "Unresolved Tickets Queue",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Unresolved queue returns 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -483,14 +975,23 @@
               "raw": "{{baseUrl}}/api/dashboard/unresolved?sort=age_desc",
               "host": ["{{baseUrl}}"],
               "path": ["api", "dashboard", "unresolved"],
-              "query": [
-                { "key": "sort", "value": "age_desc" }
-              ]
+              "query": [{ "key": "sort", "value": "age_desc" }]
             }
           }
         },
         {
           "name": "Export Tickets CSV",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('CSV export returns 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -508,6 +1009,17 @@
       "item": [
         {
           "name": "Auto-Close Resolved Tickets (> 3 Days)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Cron auto-close returns 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
@@ -525,6 +1037,17 @@
       "item": [
         {
           "name": "List User Notifications",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Notifications returns 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "header": [],
@@ -537,6 +1060,17 @@
         },
         {
           "name": "Mark All Read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Mark all read returns 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [],
@@ -544,6 +1078,29 @@
               "raw": "{{baseUrl}}/api/notifications/read-all",
               "host": ["{{baseUrl}}"],
               "path": ["api", "notifications", "read-all"]
+            }
+          }
+        },
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Logout returns 200', function () { pm.response.to.have.status(200); });"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "auth", "logout"]
             }
           }
         }

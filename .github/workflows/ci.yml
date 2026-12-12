@@ -78,3 +78,42 @@ jobs:
           APP_VERSION: "1.0.0"
           EMERGENCY_PHONE: "+62 21 555-0911 / Extension 911"
           NEXT_PUBLIC_EMERGENCY_PHONE: "+62 21 555-0911 / Extension 911"
+
+      - name: Seed Database for Integration & Newman Tests
+        run: npm run prisma:seed
+        env:
+          DATABASE_URL: "postgresql://campusfix:campusfix_secret@localhost:5432/campusfix?schema=public"
+
+      - name: Start Production Server and Run Integration + Newman Tests
+        env:
+          DATABASE_URL: "postgresql://campusfix:campusfix_secret@localhost:5432/campusfix?schema=public"
+          JWT_SECRET: "campusfix-super-secret-jwt-token-key-min-32-chars-long"
+          APP_VERSION: "1.0.0"
+          EMERGENCY_PHONE: "+62 21 555-0911 / Extension 911"
+          NEXT_PUBLIC_EMERGENCY_PHONE: "+62 21 555-0911 / Extension 911"
+          API_BASE_URL: "http://localhost:3000"
+        run: |
+          npm run start > /tmp/campusfix-server.log 2>&1 &
+          SERVER_PID=$!
+          trap "kill $SERVER_PID || true" EXIT
+
+          echo "Waiting for /api/health to return 200..."
+          READY=0
+          for i in $(seq 1 30); do
+            STATUS=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:3000/api/health || true)
+            if [ "$STATUS" = "200" ]; then
+              echo "Server is healthy (HTTP 200)"
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "$READY" != "1" ]; then
+            echo "Server failed to become healthy"
+            cat /tmp/campusfix-server.log
+            exit 1
+          fi
+
+          npm run test:integration
+          npx --yes newman run postman/CampusFix.postman_collection.json --env-var baseUrl=http://localhost:3000
