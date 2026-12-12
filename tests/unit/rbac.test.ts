@@ -15,6 +15,7 @@ describe("RBAC Helper & Access Permissions", () => {
     it("allows public routes for any role", () => {
       expect(canAccessPath(Role.REPORTER, "/login")).toBe(true);
       expect(canAccessPath(Role.TECHNICIAN, "/login")).toBe(true);
+      expect(canAccessPath(Role.REPORTER, "/health")).toBe(true);
       expect(canAccessPath(Role.REPORTER, "/api/health")).toBe(true);
     });
 

@@ -14,7 +14,8 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:seed": "tsx prisma/seed.ts",
     "db:push": "prisma db push",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "smoke-test": "node scripts/smoke-test.mjs"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

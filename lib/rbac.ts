@@ -15,6 +15,7 @@ export function canAccessPath(role: Role, pathname: string): boolean {
   // Public routes
   if (
     pathname === "/login" ||
+    pathname === "/health" ||
     pathname.startsWith("/api/health") ||
     pathname.startsWith("/api/auth/login") ||
     pathname.startsWith("/api/auth/logout") ||
