@@ -1,6 +1,6 @@
 import bcrypt from "bcryptjs";
 import { SignJWT, jwtVerify } from "jose";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Role } from "@prisma/client";
 import { env } from "./env";
 
@@ -21,7 +21,10 @@ export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, salt);
 }
 
-export async function comparePassword(password: string, hash: string): Promise<boolean> {
+export async function comparePassword(
+  password: string,
+  hash: string
+): Promise<boolean> {
   return bcrypt.compare(password, hash);
 }
 
@@ -42,11 +45,26 @@ export async function verifyJWT(token: string): Promise<JWTPayload | null> {
   }
 }
 
+export function shouldUseSecureCookie(): boolean {
+  if (process.env.COOKIE_SECURE === "true") return true;
+  if (process.env.COOKIE_SECURE === "false") return false;
+  try {
+    const hdrs = headers();
+    const proto = hdrs.get("x-forwarded-proto");
+    if (proto) return proto.split(",")[0].trim() === "https";
+    const origin = hdrs.get("origin") || hdrs.get("referer") || "";
+    if (origin.startsWith("https://")) return true;
+  } catch {
+    // headers() is unavailable outside request context
+  }
+  return false;
+}
+
 export async function setAuthCookie(token: string) {
   const cookieStore = cookies();
   cookieStore.set(AUTH_COOKIE_NAME, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: shouldUseSecureCookie(),
     sameSite: "lax",
     path: "/",
     maxAge: 7 * 24 * 60 * 60, // 7 days in seconds
@@ -57,7 +75,7 @@ export async function clearAuthCookie() {
   const cookieStore = cookies();
   cookieStore.set(AUTH_COOKIE_NAME, "", {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: shouldUseSecureCookie(),
     sameSite: "lax",
     path: "/",
     maxAge: 0,
