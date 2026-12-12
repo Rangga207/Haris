@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/auth";
-import { createErrorResponse } from "@/lib/validators";
+import { createErrorResponse, feedbackSchema } from "@/lib/validators";
 import { submitTicketFeedback } from "@/lib/closure-service";
 
 export async function POST(
@@ -17,19 +17,19 @@ export async function POST(
     }
 
     const body = await request.json();
-    const { rating, comment } = body;
+    const parsed = feedbackSchema.safeParse(body);
 
-    if (!rating || rating < 1 || rating > 5) {
+    if (!parsed.success) {
       return NextResponse.json(
-        createErrorResponse("VALIDATION_ERROR", "Rating must be between 1 and 5"),
+        createErrorResponse("VALIDATION_ERROR", "Invalid feedback payload", parsed.error.format()),
         { status: 400 }
       );
     }
 
     const feedback = await submitTicketFeedback({
       ticketId: params.id,
-      rating: parseInt(rating, 10),
-      comment,
+      rating: parsed.data.rating,
+      comment: parsed.data.comment,
       actor: {
         id: session.userId,
         role: session.role,
@@ -40,9 +40,16 @@ export async function POST(
   } catch (error) {
     console.error("POST /api/tickets/[id]/feedback error:", error);
     const message = error instanceof Error ? error.message : "Failed to submit feedback";
+    const status = message.includes("not found")
+      ? 404
+      : message.includes("Only the ticket reporter")
+      ? 403
+      : message.includes("already been submitted") || message.includes("RESOLVED or CLOSED")
+      ? 409
+      : 400;
     return NextResponse.json(
       createErrorResponse("FEEDBACK_ERROR", message),
-      { status: 400 }
+      { status }
     );
   }
 }

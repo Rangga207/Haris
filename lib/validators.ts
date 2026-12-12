@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Channel, Priority, Role } from "@prisma/client";
+import { Channel, Priority, Role, TicketStatus } from "@prisma/client";
 
 export const loginSchema = z.object({
   email: z.string().email("Please provide a valid email address"),
@@ -32,10 +32,39 @@ export const assignTechnicianSchema = z.object({
   note: z.string().optional(),
 });
 
-export const updateStatusSchema = z.object({
-  status: z.string(),
-  note: z.string().optional(),
-  reason: z.string().optional(),
+export const updateStatusSchema = z
+  .object({
+    status: z.nativeEnum(TicketStatus, {
+      errorMap: () => ({ message: "A valid target status is required" }),
+    }),
+    note: z.string().trim().optional(),
+    reason: z.string().trim().optional(),
+  })
+  .superRefine((data, ctx) => {
+    const combined = (data.reason || data.note || "").trim();
+    if (
+      (data.status === TicketStatus.NEEDS_INFO ||
+        data.status === TicketStatus.REJECTED ||
+        data.status === TicketStatus.ON_HOLD ||
+        data.status === TicketStatus.REOPENED ||
+        data.status === TicketStatus.RESOLVED) &&
+      !combined
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["reason"],
+        message: `A note or reason is required when transitioning to ${data.status}`,
+      });
+    }
+  });
+
+export const feedbackSchema = z.object({
+  rating: z.coerce
+    .number()
+    .int("Rating must be a whole number")
+    .min(1, "Rating must be between 1 and 5")
+    .max(5, "Rating must be between 1 and 5"),
+  comment: z.string().trim().max(1000, "Comment must be at most 1000 characters").optional(),
 });
 
 // Master Data & User Management Schemas (US-14)

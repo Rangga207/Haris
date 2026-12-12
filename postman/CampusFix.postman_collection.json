@@ -864,7 +864,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"rating\": 5,\n  \"comment\": \"Quick repair, thank you!\"\n}"
+              "raw": "{}"
             },
             "url": {
               "raw": "{{baseUrl}}/api/tickets/{{sampleTicketId}}/confirm",

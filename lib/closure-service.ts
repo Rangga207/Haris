@@ -37,6 +37,10 @@ export async function confirmTicketResolution({
     throw new Error("Ticket not found.");
   }
 
+  if (actor.role !== Role.REPORTER && actor.role !== Role.ADMIN) {
+    throw new Error("Only the ticket reporter or an administrator can confirm resolution.");
+  }
+
   // Reporter can only confirm their own tickets, Admin can also confirm
   if (actor.role === Role.REPORTER && ticket.reporterId !== actor.id) {
     throw new Error("You can only confirm resolution of your own tickets.");
@@ -121,7 +125,11 @@ export async function reopenTicket({
     throw new Error("Ticket not found.");
   }
 
-  if (actor.role === Role.REPORTER && ticket.reporterId !== actor.id) {
+  if (actor.role !== Role.REPORTER) {
+    throw new Error("Only the ticket reporter can reopen a resolved ticket.");
+  }
+
+  if (ticket.reporterId !== actor.id) {
     throw new Error("You can only reopen your own tickets.");
   }
 
@@ -185,7 +193,7 @@ export async function submitTicketFeedback({
   comment?: string;
   actor: { id: string; role: Role };
 }) {
-  if (rating < 1 || rating > 5) {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
     throw new Error("Rating must be an integer between 1 and 5.");
   }
 
@@ -197,17 +205,26 @@ export async function submitTicketFeedback({
     throw new Error("Ticket not found.");
   }
 
-  if (actor.role === Role.REPORTER && ticket.reporterId !== actor.id) {
-    throw new Error("You can only submit feedback for your own tickets.");
+  if (actor.role !== Role.REPORTER || ticket.reporterId !== actor.id) {
+    throw new Error("Only the ticket reporter can submit feedback for their own ticket.");
   }
 
-  return db.feedback.upsert({
+  if (ticket.status !== TicketStatus.RESOLVED && ticket.status !== TicketStatus.CLOSED) {
+    throw new Error(
+      `Feedback can only be submitted after the ticket is RESOLVED or CLOSED (current status: ${ticket.status}).`
+    );
+  }
+
+  const existing = await db.feedback.findUnique({
     where: { ticketId },
-    update: {
-      rating,
-      comment: comment?.trim() || null,
-    },
-    create: {
+  });
+
+  if (existing) {
+    throw new Error("Feedback has already been submitted for this ticket.");
+  }
+
+  return db.feedback.create({
+    data: {
       ticketId,
       rating,
       comment: comment?.trim() || null,
