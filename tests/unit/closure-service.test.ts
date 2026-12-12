@@ -22,6 +22,8 @@ jest.mock("@/lib/db", () => ({
       findMany: jest.fn(),
     },
     feedback: {
+      findUnique: jest.fn(),
+      create: jest.fn(),
       upsert: jest.fn(),
     },
     ticketStatusHistory: {
@@ -113,7 +115,19 @@ describe("Closure & Post-Resolution Logic", () => {
       ).rejects.toThrow(/must be in resolved status/i);
     });
 
-    it("rejects confirmation when ticket not found or reporter does not own ticket", async () => {
+    it("rejects confirmation by non-reporter/non-admin or wrong reporter", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: "ticket-1",
+        status: TicketStatus.RESOLVED,
+        reporterId: "reporter-1",
+      });
+      await expect(
+        confirmTicketResolution({
+          ticketId: "ticket-1",
+          actor: { id: "tech-1", name: "Tech", role: Role.TECHNICIAN },
+        })
+      ).rejects.toThrow(/reporter or an administrator/i);
+
       (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce(null);
       await expect(
         confirmTicketResolution({
@@ -190,6 +204,21 @@ describe("Closure & Post-Resolution Logic", () => {
       expect(db.ticketStatusHistory.create).toHaveBeenCalled();
     });
 
+    it("rejects reopen by non-reporter role", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: "ticket-1",
+        status: TicketStatus.RESOLVED,
+        reporterId: "reporter-1",
+      });
+      await expect(
+        reopenTicket({
+          ticketId: "ticket-1",
+          reason: "Reopen attempt",
+          actor: { id: "admin-1", name: "Admin", role: Role.ADMIN },
+        })
+      ).rejects.toThrow(/only the ticket reporter/i);
+    });
+
     it("rejects reopen when ticket missing, owned by another reporter, or not RESOLVED", async () => {
       (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce(null);
       await expect(
@@ -229,7 +258,7 @@ describe("Closure & Post-Resolution Logic", () => {
   });
 
   describe("submitTicketFeedback & findDuplicateTickets", () => {
-    it("validates rating range, ticket ownership, and saves feedback", async () => {
+    it("validates rating range, reporter ownership, status, and single feedback per ticket", async () => {
       await expect(
         submitTicketFeedback({
           ticketId: "t1",
@@ -249,6 +278,7 @@ describe("Closure & Post-Resolution Logic", () => {
 
       (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
         id: "t1",
+        status: TicketStatus.RESOLVED,
         reporterId: "other-rep",
       });
       await expect(
@@ -257,13 +287,42 @@ describe("Closure & Post-Resolution Logic", () => {
           rating: 4,
           actor: { id: "rep-1", role: Role.REPORTER },
         })
-      ).rejects.toThrow(/only submit feedback for your own tickets/i);
+      ).rejects.toThrow(/only the ticket reporter/i);
 
       (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
         id: "t1",
+        status: TicketStatus.IN_PROGRESS,
         reporterId: "rep-1",
       });
-      (db.feedback.upsert as jest.Mock).mockResolvedValueOnce({
+      await expect(
+        submitTicketFeedback({
+          ticketId: "t1",
+          rating: 4,
+          actor: { id: "rep-1", role: Role.REPORTER },
+        })
+      ).rejects.toThrow(/RESOLVED or CLOSED/i);
+
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: "t1",
+        status: TicketStatus.CLOSED,
+        reporterId: "rep-1",
+      });
+      (db.feedback.findUnique as jest.Mock).mockResolvedValueOnce({ id: "fb-existing" });
+      await expect(
+        submitTicketFeedback({
+          ticketId: "t1",
+          rating: 4,
+          actor: { id: "rep-1", role: Role.REPORTER },
+        })
+      ).rejects.toThrow(/already been submitted/i);
+
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: "t1",
+        status: TicketStatus.RESOLVED,
+        reporterId: "rep-1",
+      });
+      (db.feedback.findUnique as jest.Mock).mockResolvedValueOnce(null);
+      (db.feedback.create as jest.Mock).mockResolvedValueOnce({
         id: "fb-1",
         rating: 4,
       });
@@ -274,6 +333,7 @@ describe("Closure & Post-Resolution Logic", () => {
         actor: { id: "rep-1", role: Role.REPORTER },
       });
       expect(fb.rating).toBe(4);
+      expect(db.feedback.create).toHaveBeenCalled();
     });
 
     it("queries potential duplicate tickets in the same room and category", async () => {
