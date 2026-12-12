@@ -1,5 +1,6 @@
 import { db } from "./db";
 import { Role } from "@prisma/client";
+import { EMAIL_NOTIFY_STATUSES, sendTicketStatusEmail } from "./email";
 
 export interface CreateNotificationParams {
   userId: string;
@@ -59,16 +60,22 @@ export async function dispatchTicketNotifications({
   fromStatus,
   toStatus,
   reporterId,
+  reporterEmail,
+  reporterName,
   assigneeId,
   actorName,
+  note,
 }: {
   ticketNo: string;
   ticketId: string;
   fromStatus?: string | null;
   toStatus: string;
   reporterId: string;
+  reporterEmail?: string | null;
+  reporterName?: string | null;
   assigneeId?: string | null;
   actorName: string;
+  note?: string;
 }) {
   const notifications: { userId: string; message: string; ticketId: string }[] = [];
 
@@ -108,5 +115,35 @@ export async function dispatchTicketNotifications({
 
   for (const n of notifications) {
     await createNotification(n);
+  }
+
+  // 5. Optional email notification to reporter (never blocks status transitions)
+  if (EMAIL_NOTIFY_STATUSES.has(toStatus)) {
+    try {
+      let toEmail = reporterEmail || null;
+      let toName = reporterName || undefined;
+
+      if (!toEmail && typeof db.user?.findUnique === "function") {
+        const reporter = await db.user.findUnique({
+          where: { id: reporterId },
+          select: { email: true, name: true },
+        });
+        toEmail = reporter?.email || null;
+        toName = toName || reporter?.name || undefined;
+      }
+
+      if (toEmail) {
+        await sendTicketStatusEmail({
+          to: toEmail,
+          reporterName: toName,
+          ticketId,
+          ticketNo,
+          newStatus: toStatus,
+          note,
+        });
+      }
+    } catch (emailErr) {
+      console.error("Unexpected email dispatch failure:", emailErr);
+    }
   }
 }

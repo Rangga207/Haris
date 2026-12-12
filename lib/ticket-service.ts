@@ -3,6 +3,7 @@ import { Role, TicketStatus, Priority, AttachmentKind } from "@prisma/client";
 import { canTransition, isTerminalStatus } from "./ticket-state";
 import { calculateSuggestedPriority } from "./priority";
 import { dispatchTicketNotifications, createNotification } from "./notifications";
+import { sendTicketStatusEmail } from "./email";
 
 export interface UpdatePriorityInput {
   ticketId: string;
@@ -209,6 +210,17 @@ export async function assignTechnician(input: AssignTechnicianInput) {
     message: `Ticket ${ticket.ticketNo} has been assigned to technician ${technician.name}.`,
   });
 
+  if (result.status === TicketStatus.ASSIGNED && ticket.reporter?.email) {
+    await sendTicketStatusEmail({
+      to: ticket.reporter.email,
+      reporterName: ticket.reporter.name,
+      ticketId: ticket.id,
+      ticketNo: ticket.ticketNo,
+      newStatus: result.status,
+      note: `Assigned to ${technician.name} (Target date: ${targetDate.toISOString().slice(0, 10)})`,
+    });
+  }
+
   return result;
 }
 
@@ -299,15 +311,18 @@ export async function transitionTicketStatus(input: TransitionStatusInput) {
     return updated;
   });
 
-  // 5. Dispatch in-app notifications
+  // 5. Dispatch in-app & optional email notifications
   await dispatchTicketNotifications({
     ticketNo: ticket.ticketNo,
     ticketId: ticket.id,
     fromStatus: ticket.status,
     toStatus,
     reporterId: ticket.reporterId,
+    reporterEmail: ticket.reporter?.email,
+    reporterName: ticket.reporter?.name,
     assigneeId: ticket.assigneeId,
     actorName: actor.name,
+    note: combinedNote || undefined,
   });
 
   return updatedTicket;
