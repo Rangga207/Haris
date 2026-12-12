@@ -487,9 +487,9 @@ All error responses adhere to the standard JSON error schema:
   }
   ```
 
-#### `GET /api/tickets/:id/duplicates`
+#### `GET /api/tickets/:id/merge`
 - **Access**: `ADMIN`, `UNIT_HEAD`
-- **Description**: Returns other open tickets in the same building room & category.
+- **Description**: Returns other open duplicate-candidate tickets in the same room & category (`app/api/tickets/[id]/merge/route.ts`).
 - **Response 200 OK**:
   ```json
   {
