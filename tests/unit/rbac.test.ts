@@ -49,14 +49,18 @@ describe("RBAC Helper & Access Permissions", () => {
       expect(canAccessPath(Role.ADMIN, "/dashboard")).toBe(true);
       expect(canAccessPath(Role.ADMIN, "/tickets/new")).toBe(true);
       expect(canAccessPath(Role.ADMIN, "/tickets/123")).toBe(true);
+      expect(canAccessPath(Role.ADMIN, "/admin/workload")).toBe(true);
     });
 
-    it("allows unit head to access /dashboard, /inbox, and /tickets/[id] but not /admin/users or /tickets/new", () => {
+    it("allows unit head to access /dashboard, /inbox, /admin/workload, and /tickets/[id] but not /admin/users or /tickets/new", () => {
       expect(canAccessPath(Role.UNIT_HEAD, "/dashboard")).toBe(true);
       expect(canAccessPath(Role.UNIT_HEAD, "/inbox")).toBe(true);
+      expect(canAccessPath(Role.UNIT_HEAD, "/admin/workload")).toBe(true);
       expect(canAccessPath(Role.UNIT_HEAD, "/tickets/123")).toBe(true);
       expect(canAccessPath(Role.UNIT_HEAD, "/tickets/new")).toBe(false);
       expect(canAccessPath(Role.UNIT_HEAD, "/admin/users")).toBe(false);
+      expect(canAccessPath(Role.REPORTER, "/admin/workload")).toBe(false);
+      expect(canAccessPath(Role.TECHNICIAN, "/admin/workload")).toBe(false);
     });
 
     it("allows authenticated roles on /notifications and fallback routes", () => {

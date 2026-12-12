@@ -596,4 +596,41 @@ describe("CampusFix API Integration Tests (Supertest)", () => {
         .expect(409);
     });
   });
+
+  describe("CF-75 Technician Workload Endpoint", () => {
+    it("returns 401 unauthenticated, 403 for REPORTER/TECHNICIAN, and 200 with metrics for ADMIN/UNIT_HEAD", async () => {
+      await request(BASE_URL).get("/api/technicians/workload").expect(401);
+
+      await request(BASE_URL)
+        .get("/api/technicians/workload")
+        .set("Cookie", reporter1Cookie)
+        .expect(403);
+
+      await request(BASE_URL)
+        .get("/api/technicians/workload")
+        .set("Cookie", techElecCookie)
+        .expect(403);
+
+      const adminRes = await request(BASE_URL)
+        .get("/api/technicians/workload")
+        .set("Cookie", adminCookie)
+        .expect(200);
+
+      expect(Array.isArray(adminRes.body.technicians)).toBe(true);
+      expect(adminRes.body.technicians.length).toBeGreaterThanOrEqual(3);
+      const sample = adminRes.body.technicians[0];
+      expect(sample).toHaveProperty("assignedCount");
+      expect(sample).toHaveProperty("inProgressCount");
+      expect(sample).toHaveProperty("onHoldCount");
+      expect(sample).toHaveProperty("overdueCount");
+      expect(sample).toHaveProperty("totalOpen");
+      expect(sample).toHaveProperty("nearestTargetDate");
+
+      const headRes = await request(BASE_URL)
+        .get("/api/technicians/workload")
+        .set("Cookie", unitHeadCookie)
+        .expect(200);
+      expect(headRes.body.technicians).toHaveLength(adminRes.body.technicians.length);
+    });
+  });
 });

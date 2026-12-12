@@ -262,6 +262,34 @@
           }
         },
         {
+          "name": "Get Technician Workload Overview (Admin / Unit Head)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Workload endpoint returns 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Workload includes status and overdue counts', function () {",
+                  "  var list = pm.response.json().technicians;",
+                  "  pm.expect(list).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(list[0]).to.have.all.keys('id','name','email','phone','specialization','assignedCount','inProgressCount','onHoldCount','overdueCount','totalOpen','nearestTargetDate');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/technicians/workload",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "technicians", "workload"]
+            }
+          }
+        },
+        {
           "name": "Create Building (Admin)",
           "event": [
             {

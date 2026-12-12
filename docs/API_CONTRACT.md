@@ -211,6 +211,31 @@ All error responses adhere to the standard JSON error schema:
   }
   ```
 
+#### `GET /api/technicians/workload`
+- **Access**: `ADMIN`, `UNIT_HEAD`
+- **Description**: Returns per-technician open workload breakdown across `ASSIGNED`, `IN_PROGRESS`, and `ON_HOLD` statuses, including overdue count and nearest target date.
+- **Response 200 OK**:
+  ```json
+  {
+    "technicians": [
+      {
+        "id": "97e682ca-8ab5-46aa-bd16-928646b933d1",
+        "name": "Agus Pratama",
+        "email": "tech.electrical@campusfix.edu",
+        "phone": "+62 813-1122-3344",
+        "specialization": "electrical",
+        "assignedCount": 2,
+        "inProgressCount": 1,
+        "onHoldCount": 0,
+        "overdueCount": 1,
+        "totalOpen": 3,
+        "nearestTargetDate": "2026-12-13T16:00:00.000Z"
+      }
+    ],
+    "generatedAt": "2026-12-12T08:00:00.000Z"
+  }
+  ```
+
 #### `GET /api/users`
 - **Access**: `ADMIN`
 - **Query Params**: `includeInactive=true` (optional, returns inactive accounts alongside active ones)
