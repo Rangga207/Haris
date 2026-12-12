@@ -35,6 +35,11 @@ export function canAccessPath(role: Role, pathname: string): boolean {
     return role === Role.ADMIN || role === Role.UNIT_HEAD;
   }
 
+  // Workload overview (Admin & Unit Head)
+  if (pathname.startsWith("/admin/workload")) {
+    return role === Role.ADMIN || role === Role.UNIT_HEAD;
+  }
+
   // Admin-only management paths
   if (
     pathname.startsWith("/tickets/new") ||
