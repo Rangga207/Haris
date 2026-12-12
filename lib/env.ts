@@ -10,6 +10,12 @@ const envSchema = z.object({
   CLOUDINARY_API_KEY: z.string().optional().default(""),
   CLOUDINARY_API_SECRET: z.string().optional().default(""),
   CRON_SECRET: z.string().optional().default(""),
+  SMTP_HOST: z.string().optional().default(""),
+  SMTP_PORT: z.string().optional().default("587"),
+  SMTP_USER: z.string().optional().default(""),
+  SMTP_PASS: z.string().optional().default(""),
+  EMAIL_FROM: z.string().optional().default(""),
+  APP_BASE_URL: z.string().optional().default("http://localhost:3000"),
 });
 
 function validateEnv() {
