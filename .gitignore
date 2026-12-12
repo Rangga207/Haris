@@ -1,9 +1,9 @@
 node_modules
 .next
+.swc
 out
-.env
-.env.local
-.env.*.local
+.env*
+!.env.example
 public/uploads/*
 !public/uploads/.gitkeep
 coverage

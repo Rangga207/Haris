@@ -4,8 +4,8 @@ import { Role } from "@prisma/client";
 import { canAccessPath, getDefaultRedirectForRole } from "./lib/rbac";
 
 const AUTH_COOKIE_NAME = "campusfix_session";
-const JWT_SECRET = process.env.JWT_SECRET || "campusfix-super-secret-jwt-token-key-min-32-chars-long";
-const JWT_SECRET_KEY = new TextEncoder().encode(JWT_SECRET);
+const JWT_SECRET = process.env.JWT_SECRET;
+const JWT_SECRET_KEY = JWT_SECRET ? new TextEncoder().encode(JWT_SECRET) : null;
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -27,7 +27,7 @@ export async function middleware(request: NextRequest) {
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
   let user: { role: Role; userId: string; email: string } | null = null;
 
-  if (token) {
+  if (token && JWT_SECRET_KEY) {
     try {
       const { payload } = await jwtVerify(token, JWT_SECRET_KEY);
       user = payload as any;
