@@ -11,7 +11,14 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   try {
     const session = await getSession();
-    if (!session || (session.role !== Role.ADMIN && session.role !== Role.UNIT_HEAD)) {
+    if (!session) {
+      return NextResponse.json(
+        createErrorResponse("UNAUTHORIZED", "Authentication required"),
+        { status: 401 }
+      );
+    }
+
+    if (session.role !== Role.ADMIN && session.role !== Role.UNIT_HEAD) {
       return NextResponse.json(
         createErrorResponse("FORBIDDEN", "Only staff can view unresolved tickets queue"),
         { status: 403 }
