@@ -1,10 +1,18 @@
-import { Role } from "@prisma/client";
 import {
   createNotification,
   notifyAdmins,
   dispatchTicketNotifications,
 } from "@/lib/notifications";
+import { sendTicketStatusEmail } from "@/lib/email";
 import { db } from "@/lib/db";
+
+jest.mock("@/lib/email", () => {
+  const actual = jest.requireActual("@/lib/email");
+  return {
+    ...actual,
+    sendTicketStatusEmail: jest.fn().mockResolvedValue({ sent: false, reason: "disabled" }),
+  };
+});
 
 jest.mock("@/lib/db", () => ({
   db: {
@@ -14,6 +22,7 @@ jest.mock("@/lib/db", () => ({
     },
     user: {
       findMany: jest.fn(),
+      findUnique: jest.fn(),
     },
   },
 }));
@@ -117,10 +126,45 @@ describe("Notification Service", () => {
         ticketId: "t-3",
         toStatus: "RESOLVED",
         reporterId: "rep-1",
+        reporterEmail: "reporter1@campusfix.edu",
+        reporterName: "Siti",
         assigneeId: "tech-1",
         actorName: "Tech",
+        note: "Fixed valve",
       });
       expect(db.notification.create).toHaveBeenCalledTimes(3);
+      expect(sendTicketStatusEmail).toHaveBeenCalledWith(
+        expect.objectContaining({
+          to: "reporter1@campusfix.edu",
+          ticketId: "t-3",
+          newStatus: "RESOLVED",
+          note: "Fixed valve",
+        })
+      );
+    });
+
+    it("looks up reporter email from db and catches email failures safely", async () => {
+      (db.user.findUnique as jest.Mock).mockResolvedValueOnce({
+        email: "reporter2@campusfix.edu",
+        name: "Ahmad",
+      });
+      (sendTicketStatusEmail as jest.Mock).mockRejectedValueOnce(new Error("Transport crash"));
+      const errSpy = jest.spyOn(console, "error").mockImplementation(() => {});
+
+      await expect(
+        dispatchTicketNotifications({
+          ticketNo: "CF-202612-0004",
+          ticketId: "t-4",
+          toStatus: "REJECTED",
+          reporterId: "rep-2",
+          actorName: "Admin",
+          note: "Out of scope",
+        })
+      ).resolves.toBeUndefined();
+
+      expect(db.user.findUnique).toHaveBeenCalled();
+      expect(sendTicketStatusEmail).toHaveBeenCalled();
+      errSpy.mockRestore();
     });
   });
 });

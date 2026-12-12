@@ -327,4 +327,13 @@ docker compose exec app npm run prisma:seed
 
 ---
 
+## 📧 Email Notifications (Optional SMTP)
+
+CampusFix supports optional plain-text email notifications to reporters on ticket status transitions (`ASSIGNED`, `IN_PROGRESS`, `ON_HOLD`, `NEEDS_INFO`, `RESOLVED`, `REJECTED`) via `lib/email.ts` (`nodemailer`):
+
+- **Optional Configuration**: Add `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, and `APP_BASE_URL` in `.env` (see `.env.example`).
+- **Graceful Fallback**: When `SMTP_HOST` is unset or empty, CampusFix logs `"email disabled"` and skips sending emails without blocking ticket status transitions.
+
+---
+
 © 2026 CampusFix Team — All Rights Reserved.
