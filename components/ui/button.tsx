@@ -26,31 +26,37 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      "inline-flex items-center justify-center font-medium rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-sky focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none select-none";
+      "inline-flex items-center justify-center font-medium rounded-sm transition-all duration-150 active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-burgundy focus-visible:ring-offset-2 focus-visible:ring-offset-paper disabled:opacity-50 disabled:pointer-events-none select-none";
 
     const variantStyles = {
-      primary: "bg-blue hover:bg-blue-hover text-white shadow-sm",
-      secondary: "bg-white text-navy hover:bg-ice/20 border border-borderline shadow-sm",
-      danger: "bg-semantic-red hover:bg-red-700 text-white shadow-sm",
-      ghost: "hover:bg-slate-100 text-navy",
-      outline: "border border-blue text-blue hover:bg-blue/10",
+      primary:
+        "bg-burgundy hover:bg-burgundy-hover text-paper border border-burgundy shadow-sm",
+      secondary:
+        "bg-paper text-ink hover:bg-ivory border border-borderline shadow-sm",
+      danger:
+        "bg-semantic-red hover:bg-[#96261F] text-paper border border-semantic-red shadow-sm",
+      ghost: "hover:bg-ivory text-ink",
+      outline:
+        "border border-burgundy text-burgundy bg-transparent hover:bg-burgundy/5",
     };
 
     const sizeStyles = {
-      sm: "h-8 px-3 text-xs",
-      md: "h-10 px-4 py-2 text-sm",
-      lg: "h-12 px-6 text-base",
+      sm: "min-h-[34px] px-3 py-1.5 text-xs",
+      md: "min-h-[40px] px-4 py-2 text-sm",
+      lg: "min-h-[46px] px-6 py-2.5 text-base",
     };
 
     return (
       <button
         ref={ref}
         disabled={disabled || isLoading}
+        aria-busy={isLoading || undefined}
         className={cn(baseStyles, variantStyles[variant], sizeStyles[size], className)}
         {...props}
       >
         {isLoading && (
           <svg
+            aria-hidden="true"
             className="animate-spin -ml-1 mr-2 h-4 w-4 text-current"
             fill="none"
             viewBox="0 0 24 24"

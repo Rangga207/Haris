@@ -12,34 +12,26 @@ export function StatusChip({ status, className }: StatusChipProps) {
   const getStyles = (st: TicketStatus) => {
     switch (st) {
       case TicketStatus.SUBMITTED:
-        // Ice tint with navy text
-        return "bg-ice/40 text-navy border-ice";
+        return "bg-ivory text-ink border-stone";
       case TicketStatus.NEEDS_INFO:
       case TicketStatus.ON_HOLD:
-        // Amber tint
-        return "bg-amber-50 text-amber-900 border-amber-200";
+        return "bg-semantic-amber-light text-[#6B440E] border-semantic-amber-border";
       case TicketStatus.TRIAGED:
       case TicketStatus.ASSIGNED:
-        // Sky soft tint with navy text
-        return "bg-sky/20 text-navy border-sky/40";
+        return "bg-semantic-info-light text-[#1D4263] border-semantic-info-border";
       case TicketStatus.IN_PROGRESS:
-        // Blue soft tint with navy text
-        return "bg-blue/10 text-blue border-blue/30 font-semibold";
+        return "bg-burgundy/10 text-burgundy border-burgundy/30 font-semibold";
       case TicketStatus.RESOLVED:
       case TicketStatus.CLOSED:
-        // Green soft tint
-        return "bg-emerald-50 text-emerald-800 border-emerald-200";
+        return "bg-semantic-green-light text-[#1F4B36] border-semantic-green-border";
       case TicketStatus.REJECTED:
-        // Red soft tint
-        return "bg-red-50 text-red-800 border-red-200";
+        return "bg-semantic-red-light text-[#7D1F19] border-semantic-red-border";
       case TicketStatus.REOPENED:
-        // Red/Orange tint
-        return "bg-orange-50 text-orange-900 border-orange-200";
+        return "bg-semantic-orange-light text-[#7A3510] border-semantic-orange-border";
       case TicketStatus.MERGED:
       case TicketStatus.CANCELLED:
       default:
-        // Slate soft tint
-        return "bg-slate-100 text-slate-700 border-slate-300";
+        return "bg-semantic-slate-light text-ink border-semantic-slate-border";
     }
   };
 
@@ -48,12 +40,15 @@ export function StatusChip({ status, className }: StatusChipProps) {
   return (
     <span
       className={cn(
-        "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border",
+        "inline-flex items-center px-2.5 py-0.5 rounded-sm text-xs font-medium border whitespace-nowrap",
         getStyles(status),
         className
       )}
     >
-      <span className="w-1.5 h-1.5 rounded-full mr-1.5 bg-current opacity-70" />
+      <span
+        aria-hidden="true"
+        className="w-1.5 h-1.5 rounded-full mr-1.5 bg-current opacity-75"
+      />
       {label}
     </span>
   );

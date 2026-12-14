@@ -3,20 +3,222 @@
 @tailwind utilities;
 
 :root {
-  --font-inter: "Inter", sans-serif;
+  --font-manrope: "Manrope", system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+
+  /* Architectural Editorial Design Tokens */
+  --cf-bg-ivory: #E9E5DA;
+  --cf-surface-paper: #F7F5EF;
+  --cf-surface-white: #FCFBF8;
+  --cf-brand-burgundy: #4A201D;
+  --cf-brand-burgundy-hover: #5D2B27;
+  --cf-brand-espresso: #291916;
+  --cf-stone: #B9AD9B;
+  --cf-text-primary: #211C19;
+  --cf-text-secondary: #5E5851;
+  --cf-border: #D8D1C5;
+
+  /* Operational Semantic Tokens */
+  --cf-success: #2F6B4F;
+  --cf-warning: #9A6318;
+  --cf-critical: #B4322A;
+  --cf-info: #2B5B84;
+  --cf-neutral: #5E5851;
+}
+
+html {
+  color-scheme: light;
 }
 
 body {
-  background-color: #F5F8FB;
-  color: #1F2937;
-  font-family: var(--font-inter);
+  background-color: var(--cf-bg-ivory);
+  color: var(--cf-text-primary);
+  font-family: var(--font-manrope);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Custom scrollbar for tables and sidebars */
+/* Accessible focus indicator using :focus-visible */
+:where(a:any-link, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--cf-brand-burgundy);
+  outline-offset: 2px;
+}
+
+/* Skip link & screen-reader-only utility */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* Subtle architectural floor-plan hairline grid */
+.cf-architectural-grid {
+  background-image:
+    linear-gradient(to right, rgba(185, 173, 155, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(185, 173, 155, 0.22) 1px, transparent 1px);
+  background-size: 56px 56px;
+}
+
+/* Numeric precision for metrics, ticket numbers, and tables */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Container-aware responsive table scroll region */
+.cf-table-region {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+/* Native <dialog> architectural backdrop */
+dialog.cf-dialog::backdrop {
+  background-color: rgba(41, 25, 22, 0.56);
+  backdrop-filter: blur(2px);
+}
+
+/* Restrained compositor-only motion gated on user reduced-motion preference */
+@keyframes cf-enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cf-stage-swap {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes cf-sheet-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cf-bar-scale {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes cf-live-ring {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.75);
+    opacity: 0;
+  }
+}
+
+/* Interactive surface utility */
+.cf-card-interactive {
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.cf-card-interactive:hover {
+  transform: translateY(-1px);
+  border-color: #b9ad9b;
+  box-shadow: 0 6px 20px -4px rgba(33, 28, 25, 0.08);
+}
+
+.cf-card-interactive:active {
+  transform: scale(0.992);
+}
+
+/* Hide horizontal scrollbars for sleek mobile chip scrollers */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cf-animate-enter {
+    animation: cf-enter-up 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .cf-animate-delay-1 {
+    animation-delay: 55ms;
+  }
+
+  .cf-animate-delay-2 {
+    animation-delay: 110ms;
+  }
+
+  .cf-animate-delay-3 {
+    animation-delay: 165ms;
+  }
+
+  .cf-animate-delay-4 {
+    animation-delay: 220ms;
+  }
+
+  .cf-stage-swap {
+    animation: cf-stage-swap 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .cf-sheet-enter {
+    animation: cf-sheet-up 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .cf-bar-grow {
+    transform-origin: left center;
+    animation: cf-bar-scale 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .cf-live-dot {
+    animation: cf-live-ring 2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .cf-pulse-urgent {
+    animation: pulse 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cf-card-interactive:hover,
+  .cf-card-interactive:active {
+    transform: none;
+  }
+}
+
+/* Custom warm scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -24,10 +226,10 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #CBD5E1;
-  border-radius: 3px;
+  background: #C8BFB0;
+  border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94A3B8;
+  background: #9E9281;
 }

@@ -8,14 +8,7 @@ import { Select } from "../ui/select";
 import { Textarea } from "../ui/textarea";
 import { Input } from "../ui/input";
 import { useToast } from "../ui/toast";
-import {
-  Wrench,
-  AlertCircle,
-  HelpCircle,
-  XCircle,
-  CheckCircle2,
-  Calendar,
-} from "lucide-react";
+import { Wrench } from "lucide-react";
 import { calculateSuggestedTargetDate } from "@/lib/priority";
 
 interface Technician {
@@ -50,7 +43,6 @@ export function TriagePanel({
   const [technicians, setTechnicians] = useState<Technician[]>([]);
   const [selectedTech, setSelectedTech] = useState(currentAssigneeId || "");
 
-  // Default suggested target date
   const defaultTargetDate = calculateSuggestedTargetDate(currentPriority)
     .toISOString()
     .slice(0, 10);
@@ -81,13 +73,11 @@ export function TriagePanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Update target date recommendation if priority changes
   const handlePrioritySelect = (p: Priority) => {
     setNewPriority(p);
     setTargetDate(calculateSuggestedTargetDate(p).toISOString().slice(0, 10));
   };
 
-  // 1. Assign Technician Handler
   const handleAssign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedTech) {
@@ -114,7 +104,6 @@ export function TriagePanel({
       const data = await res.json();
       if (!res.ok) {
         toastError(data.message || "Assignment failed");
-        setIsLoading(false);
         return;
       }
 
@@ -122,11 +111,11 @@ export function TriagePanel({
       router.refresh();
     } catch {
       toastError("Network error while assigning technician");
+    } finally {
       setIsLoading(false);
     }
   };
 
-  // 2. Priority Override Handler
   const handleUpdatePriority = async (e: React.FormEvent) => {
     e.preventDefault();
     if (newPriority !== suggestedPriority && !priorityReason.trim()) {
@@ -148,7 +137,6 @@ export function TriagePanel({
       const data = await res.json();
       if (!res.ok) {
         toastError(data.message || "Priority update failed");
-        setIsLoading(false);
         return;
       }
 
@@ -156,11 +144,11 @@ export function TriagePanel({
       router.refresh();
     } catch {
       toastError("Network error while updating priority");
+    } finally {
       setIsLoading(false);
     }
   };
 
-  // 3. Request Info Handler
   const handleRequestInfo = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!infoQuestion.trim()) {
@@ -182,7 +170,6 @@ export function TriagePanel({
       const data = await res.json();
       if (!res.ok) {
         toastError(data.message || "Failed to request info");
-        setIsLoading(false);
         return;
       }
 
@@ -190,11 +177,11 @@ export function TriagePanel({
       router.refresh();
     } catch {
       toastError("Network error");
+    } finally {
       setIsLoading(false);
     }
   };
 
-  // 4. Reject Ticket Handler
   const handleReject = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!rejectReason.trim()) {
@@ -216,7 +203,6 @@ export function TriagePanel({
       const data = await res.json();
       if (!res.ok) {
         toastError(data.message || "Failed to reject ticket");
-        setIsLoading(false);
         return;
       }
 
@@ -224,62 +210,75 @@ export function TriagePanel({
       router.refresh();
     } catch {
       toastError("Network error");
+    } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="bg-canvas border border-borderline rounded-lg p-4 space-y-4 shadow-sm">
-      <div className="flex items-center justify-between border-b border-borderline pb-3">
-        <h3 className="text-sm font-bold text-navy flex items-center gap-2">
-          <Wrench className="w-4 h-4 text-blue" />
-          Dispatcher Triage & Management Panel
+    <div className="bg-parchment border border-borderline rounded-md p-5 space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-borderline pb-3.5">
+        <h3 className="text-sm font-semibold text-ink flex items-center gap-2">
+          <Wrench className="w-4 h-4 text-burgundy" aria-hidden="true" />
+          Dispatcher Actions
         </h3>
 
-        {/* Action Tabs */}
-        <div className="flex items-center gap-1 bg-white p-1 rounded-md border border-borderline text-xs">
+        {/* Role Triage Action Tabs */}
+        <div
+          role="tablist"
+          aria-label="Dispatcher actions"
+          className="flex items-center gap-1 overflow-x-auto no-scrollbar bg-ivory p-1 rounded-sm border border-borderline text-xs"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "assign"}
             onClick={() => setActiveTab("assign")}
-            className={`px-3 py-1 rounded font-medium transition-colors ${
+            className={`px-3 py-1.5 rounded-sm font-medium whitespace-nowrap transition-colors ${
               activeTab === "assign"
-                ? "bg-blue text-white"
-                : "text-navy hover:bg-slate-100"
+                ? "bg-burgundy text-paper shadow-sm"
+                : "text-ink hover:bg-paper"
             }`}
           >
-            Assign Tech
+            Assign
           </button>
           <button
             type="button"
+            role="tab"
+            aria-selected={activeTab === "priority"}
             onClick={() => setActiveTab("priority")}
-            className={`px-3 py-1 rounded font-medium transition-colors ${
+            className={`px-3 py-1.5 rounded-sm font-medium whitespace-nowrap transition-colors ${
               activeTab === "priority"
-                ? "bg-blue text-white"
-                : "text-navy hover:bg-slate-100"
+                ? "bg-burgundy text-paper shadow-sm"
+                : "text-ink hover:bg-paper"
             }`}
           >
-            Adjust Priority
+            Priority
           </button>
           {currentStatus === TicketStatus.SUBMITTED && (
             <>
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === "info"}
                 onClick={() => setActiveTab("info")}
-                className={`px-3 py-1 rounded font-medium transition-colors ${
+                className={`px-3 py-1.5 rounded-sm font-medium whitespace-nowrap transition-colors ${
                   activeTab === "info"
-                    ? "bg-amber-600 text-white"
-                    : "text-amber-800 hover:bg-amber-50"
+                    ? "bg-semantic-amber text-paper shadow-sm"
+                    : "text-[#6B440E] hover:bg-semantic-amber-light"
                 }`}
               >
-                Needs Info
+                Ask Info
               </button>
               <button
                 type="button"
+                role="tab"
+                aria-selected={activeTab === "reject"}
                 onClick={() => setActiveTab("reject")}
-                className={`px-3 py-1 rounded font-medium transition-colors ${
+                className={`px-3 py-1.5 rounded-sm font-medium whitespace-nowrap transition-colors ${
                   activeTab === "reject"
-                    ? "bg-semantic-red text-white"
-                    : "text-semantic-red hover:bg-red-50"
+                    ? "bg-semantic-red text-paper shadow-sm"
+                    : "text-[#7D1F19] hover:bg-semantic-red-light"
                 }`}
               >
                 Reject
@@ -289,12 +288,12 @@ export function TriagePanel({
         </div>
       </div>
 
-      {/* 1. Tab: Assign Technician */}
+      {/* 1. Assign Technician */}
       {activeTab === "assign" && (
-        <form onSubmit={handleAssign} className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <form onSubmit={handleAssign} className="space-y-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             <Select
-              label="Assign Technician"
+              label="Technician"
               value={selectedTech}
               onChange={(e) => setSelectedTech(e.target.value)}
               required
@@ -302,60 +301,76 @@ export function TriagePanel({
               <option value="">Choose technician...</option>
               {technicians.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name} ({t.specialization}) — {t.activeJobsCount} active jobs
-                  {t.criticalJobsCount > 0 ? ` (${t.criticalJobsCount} critical)` : ""}
+                  {t.name} ({t.specialization}) — {t.activeJobsCount} active
+                  {t.criticalJobsCount > 0 ? ` • ${t.criticalJobsCount} crit` : ""}
                 </option>
               ))}
             </Select>
 
             <Input
               type="date"
-              label="Target Completion Date"
+              label="Due Date"
               value={targetDate}
               onChange={(e) => setTargetDate(e.target.value)}
-              hint={`Suggested working day target: ${calculateSuggestedTargetDate(currentPriority).toLocaleDateString()}`}
+              hint={`Suggested: ${calculateSuggestedTargetDate(
+                currentPriority
+              ).toLocaleDateString()}`}
               required
             />
           </div>
 
           <Input
-            label="Assignment Note / Instructions (Optional)"
-            placeholder="e.g. Bring replacement 40W fluorescent ballast tubes"
+            label="Note (Optional)"
+            placeholder="e.g. Bring replacement ballast tubes"
             value={assignNote}
             onChange={(e) => setAssignNote(e.target.value)}
           />
 
           <Button type="submit" variant="primary" size="sm" isLoading={isLoading}>
-            {currentAssigneeId ? "Reassign Technician" : "Confirm Assignment"}
+            {currentAssigneeId ? "Reassign Technician" : "Assign Technician"}
           </Button>
         </form>
       )}
 
-      {/* 2. Tab: Adjust Priority */}
+      {/* 2. Adjust Priority with Tactile Pill Grid */}
       {activeTab === "priority" && (
-        <form onSubmit={handleUpdatePriority} className="space-y-3">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
-            <Select
-              label="Select Priority"
-              value={newPriority}
-              onChange={(e) => handlePrioritySelect(e.target.value as Priority)}
-            >
-              {Object.values(Priority).map((p) => (
-                <option key={p} value={p}>
-                  {p} {p === suggestedPriority ? "(Suggested)" : ""}
-                </option>
-              ))}
-            </Select>
-
-            <div className="p-2 rounded bg-ice/25 border border-ice text-xs text-navy">
-              Suggested: <span className="font-bold">{suggestedPriority}</span>
+        <form onSubmit={handleUpdatePriority} className="space-y-3.5">
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-semibold text-ink">Urgency Level</span>
+              <span className="text-muted">Suggested: {suggestedPriority}</span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {Object.values(Priority).map((p) => {
+                const selected = newPriority === p;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => handlePrioritySelect(p)}
+                    className={`min-h-[40px] px-3 py-2 rounded-sm border text-xs font-semibold transition-all ${
+                      selected
+                        ? p === Priority.CRITICAL
+                          ? "bg-semantic-red text-paper border-semantic-red"
+                          : p === Priority.HIGH
+                          ? "bg-semantic-orange text-paper border-semantic-orange"
+                          : p === Priority.MEDIUM
+                          ? "bg-semantic-amber text-paper border-semantic-amber"
+                          : "bg-espresso text-paper border-espresso"
+                        : "bg-paper text-ink border-borderline hover:bg-ivory"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
           {newPriority !== suggestedPriority && (
             <Textarea
-              label="Justification Reason (Required when diverging from suggested priority)"
-              placeholder="State why this ticket requires higher or lower priority..."
+              label="Why change from suggested priority?"
+              placeholder="Short reason for priority override..."
               rows={2}
               value={priorityReason}
               onChange={(e) => setPriorityReason(e.target.value)}
@@ -364,41 +379,41 @@ export function TriagePanel({
           )}
 
           <Button type="submit" variant="primary" size="sm" isLoading={isLoading}>
-            Save Priority Change
+            Save Priority
           </Button>
         </form>
       )}
 
-      {/* 3. Tab: Needs Info */}
+      {/* 3. Needs Info */}
       {activeTab === "info" && (
-        <form onSubmit={handleRequestInfo} className="space-y-3">
+        <form onSubmit={handleRequestInfo} className="space-y-3.5">
           <Textarea
             label="Question for Reporter"
-            placeholder="Specify what additional details, photos, or clarification are needed..."
+            placeholder="e.g. Which desk row or projector socket has the issue?"
             rows={2}
             value={infoQuestion}
             onChange={(e) => setInfoQuestion(e.target.value)}
             required
           />
           <Button type="submit" variant="secondary" size="sm" isLoading={isLoading}>
-            Send Question to Reporter
+            Send Question
           </Button>
         </form>
       )}
 
-      {/* 4. Tab: Reject */}
+      {/* 4. Reject */}
       {activeTab === "reject" && (
-        <form onSubmit={handleReject} className="space-y-3">
+        <form onSubmit={handleReject} className="space-y-3.5">
           <Textarea
-            label="Reason for Rejection"
-            placeholder="Explain why this request is out of facilities scope or cannot be serviced..."
+            label="Rejection Reason"
+            placeholder="Short reason why this ticket cannot be serviced..."
             rows={2}
             value={rejectReason}
             onChange={(e) => setRejectReason(e.target.value)}
             required
           />
           <Button type="submit" variant="danger" size="sm" isLoading={isLoading}>
-            Confirm Rejection
+            Reject Ticket
           </Button>
         </form>
       )}

@@ -4,197 +4,120 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Role } from "@prisma/client";
-import {
-  Inbox,
-  PlusCircle,
-  ClipboardList,
-  LayoutDashboard,
-  Database,
-  Users,
-  Bell,
-  Wrench,
-  ShieldAlert,
-} from "lucide-react";
+import { ShieldAlert, Asterisk } from "lucide-react";
 import { STRINGS } from "@/lib/constants/strings";
+import {
+  getRoleNavLinks,
+  getRolePortalSubtitle,
+  getEmergencyPhone,
+} from "@/lib/constants/navigation";
 import { cn } from "../ui/button";
 
 interface SidebarProps {
   userRole: Role;
+  unreadCount?: number;
   className?: string;
   onNavigate?: () => void;
 }
 
-export function Sidebar({ userRole, className, onNavigate }: SidebarProps) {
+export function Sidebar({
+  userRole,
+  unreadCount = 0,
+  className,
+  onNavigate,
+}: SidebarProps) {
   const pathname = usePathname();
-
-  const getNavLinks = () => {
-    switch (userRole) {
-      case Role.REPORTER:
-        return [
-          {
-            href: "/requests",
-            label: STRINGS.nav.myRequests,
-            icon: ClipboardList,
-            matchPrefix: "/requests",
-            exact: true,
-          },
-          {
-            href: "/requests/new",
-            label: STRINGS.nav.newRequest,
-            icon: PlusCircle,
-            matchPrefix: "/requests/new",
-          },
-          {
-            href: "/notifications",
-            label: STRINGS.nav.notifications,
-            icon: Bell,
-            matchPrefix: "/notifications",
-          },
-        ];
-
-      case Role.ADMIN:
-        return [
-          {
-            href: "/inbox",
-            label: STRINGS.nav.inbox,
-            icon: Inbox,
-            matchPrefix: "/inbox",
-          },
-          {
-            href: "/tickets/new",
-            label: "Create on Behalf",
-            icon: PlusCircle,
-            matchPrefix: "/tickets/new",
-          },
-          {
-            href: "/dashboard",
-            label: STRINGS.nav.dashboard,
-            icon: LayoutDashboard,
-            matchPrefix: "/dashboard",
-          },
-          {
-            href: "/admin/master-data",
-            label: STRINGS.nav.masterData,
-            icon: Database,
-            matchPrefix: "/admin/master-data",
-          },
-          {
-            href: "/admin/users",
-            label: STRINGS.nav.users,
-            icon: Users,
-            matchPrefix: "/admin/users",
-          },
-          {
-            href: "/notifications",
-            label: STRINGS.nav.notifications,
-            icon: Bell,
-            matchPrefix: "/notifications",
-          },
-        ];
-
-      case Role.TECHNICIAN:
-        return [
-          {
-            href: "/jobs",
-            label: STRINGS.nav.myJobs,
-            icon: Wrench,
-            matchPrefix: "/jobs",
-          },
-          {
-            href: "/notifications",
-            label: STRINGS.nav.notifications,
-            icon: Bell,
-            matchPrefix: "/notifications",
-          },
-        ];
-
-      case Role.UNIT_HEAD:
-        return [
-          {
-            href: "/dashboard",
-            label: STRINGS.nav.dashboard,
-            icon: LayoutDashboard,
-            matchPrefix: "/dashboard",
-          },
-          {
-            href: "/inbox",
-            label: STRINGS.nav.inbox,
-            icon: Inbox,
-            matchPrefix: "/inbox",
-          },
-          {
-            href: "/notifications",
-            label: STRINGS.nav.notifications,
-            icon: Bell,
-            matchPrefix: "/notifications",
-          },
-        ];
-
-      default:
-        return [];
-    }
-  };
-
-  const navLinks = getNavLinks();
+  const navLinks = getRoleNavLinks(userRole);
+  const portalSubtitle = getRolePortalSubtitle(userRole);
+  const emergencyPhone = getEmergencyPhone();
 
   return (
     <aside
       className={cn(
-        "w-64 bg-navy text-white flex flex-col h-full border-r border-navy-light select-none",
+        "w-64 bg-espresso text-paper flex flex-col h-full border-r border-espresso-light select-none",
         className
       )}
     >
-      {/* Brand Header */}
-      <div className="h-16 flex items-center px-6 border-b border-navy-light/60 gap-3">
-        <div className="w-9 h-9 rounded-lg bg-blue flex items-center justify-center text-white font-bold text-lg shadow">
-          CF
+      {/* Institutional Editorial Brand Header */}
+      <div className="h-16 flex items-center px-5 border-b border-white/10 gap-3">
+        <div className="w-9 h-9 rounded-sm bg-burgundy border border-white/15 flex items-center justify-center text-paper shadow-sm">
+          <Asterisk className="w-5 h-5 text-paper" aria-hidden="true" />
         </div>
-        <div>
-          <h1 className="font-bold text-base tracking-tight leading-none text-white">
-            {STRINGS.app.name}
-          </h1>
-          <p className="text-[11px] text-sky font-medium mt-1">
-            {STRINGS.app.facilitiesUnit}
+        <div className="min-w-0">
+          <span className="font-serif text-xl tracking-tight leading-none text-paper block">
+            CampusFix.
+          </span>
+          <p className="text-[11px] text-stone tracking-wide mt-0.5 truncate">
+            {portalSubtitle}
           </p>
         </div>
       </div>
 
-      {/* Navigation items */}
-      <nav className="flex-1 px-3 py-6 space-y-1.5 overflow-y-auto">
+      {/* Primary Role Navigation */}
+      <nav aria-label="Workspace navigation" className="flex-1 px-3 py-6 space-y-1 overflow-y-auto">
+        <p className="px-3 pb-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-stone/80">
+          {STRINGS.app.facilitiesUnit}
+        </p>
         {navLinks.map((item) => {
           const isActive = item.exact
             ? pathname === item.href
             : pathname.startsWith(item.matchPrefix);
 
           const Icon = item.icon;
+          const isNotifications = item.href === "/notifications";
 
           return (
             <Link
               key={item.href}
               href={item.href}
               onClick={onNavigate}
+              aria-current={isActive ? "page" : undefined}
               className={cn(
-                "flex items-center gap-3 px-3.5 py-2.5 rounded-md text-sm font-medium transition-colors relative",
+                "group flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-sm text-sm font-medium transition-all duration-150 min-h-[42px]",
                 isActive
-                  ? "bg-blue text-white font-semibold border-l-4 border-sky shadow-sm"
-                  : "text-slate-300 hover:text-white hover:bg-navy-light/50"
+                  ? "bg-burgundy text-paper font-semibold border-l-2 border-stone shadow-sm"
+                  : "text-stone hover:text-paper hover:bg-white/5 hover:translate-x-0.5"
               )}
             >
-              <Icon className={cn("w-5 h-5 flex-shrink-0", isActive ? "text-sky" : "text-slate-400")} />
-              <span>{item.label}</span>
+              <span className="flex items-center gap-3 min-w-0">
+                <Icon
+                  aria-hidden="true"
+                  className={cn(
+                    "w-4 h-4 flex-shrink-0 transition-transform duration-150 group-hover:scale-105",
+                    isActive ? "text-paper" : "text-stone/80"
+                  )}
+                />
+                <span className="min-w-0">
+                  <span className="block truncate leading-tight">{item.label}</span>
+                  <span
+                    className={cn(
+                      "block text-[10px] truncate mt-0.5",
+                      isActive ? "text-stone" : "text-stone/60"
+                    )}
+                  >
+                    {item.hint}
+                  </span>
+                </span>
+              </span>
+
+              {isNotifications && unreadCount > 0 && (
+                <span className="min-w-[20px] h-5 px-1.5 rounded-full bg-semantic-red text-paper text-[10px] font-bold inline-flex items-center justify-center tabular-nums">
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
             </Link>
           );
         })}
       </nav>
 
       {/* Emergency Phone Callout Footer */}
-      <div className="p-4 mx-3 mb-4 rounded-lg bg-navy-light/40 border border-navy-light/80 text-xs">
-        <div className="flex items-center gap-2 text-sky font-semibold mb-1">
-          <ShieldAlert className="w-4 h-4 text-sky" />
+      <div className="p-3.5 mx-3 mb-4 rounded-sm bg-black/25 border border-white/10 text-xs space-y-1">
+        <div className="flex items-center gap-2 text-paper font-semibold">
+          <ShieldAlert aria-hidden="true" className="w-4 h-4 text-[#E7B3AF] flex-shrink-0" />
           <span>Campus Emergency</span>
         </div>
-        <p className="text-slate-300 text-[11px] leading-relaxed">
-          {process.env.NEXT_PUBLIC_EMERGENCY_PHONE || "+62 21 555-0911 / Ext 911"}
+        <p className="text-stone text-[11px] leading-relaxed tabular-nums">
+          {emergencyPhone}
         </p>
       </div>
     </aside>

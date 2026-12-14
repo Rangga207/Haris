@@ -2,19 +2,18 @@ import React from "react";
 import { format } from "date-fns";
 import { StatusChip } from "../ui/status-chip";
 import { PriorityChip } from "@/components/ui/priority-chip";
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Timeline, StatusHistoryItem } from "./timeline";
-import { TicketStatus, Priority, Channel, Role } from "@prisma/client";
+import { TicketProgressStepper } from "../ui/ticket-progress-stepper";
+import { TicketStatus, Priority, Channel } from "@prisma/client";
 import {
   Building2,
-  DoorOpen,
   Calendar,
   AlertTriangle,
   User,
-  Phone,
-  Mail,
   ShieldCheck,
   Image as ImageIcon,
+  ExternalLink,
 } from "lucide-react";
 import { STRINGS } from "@/lib/constants/strings";
 
@@ -80,132 +79,147 @@ export function TicketDetailView({
 
   return (
     <div className="space-y-6">
-      {/* Top Banner / Hold Warning */}
+      {/* Hold Reason Warning Banner */}
       {ticket.status === TicketStatus.ON_HOLD && ticket.holdReason && (
-        <div className="p-4 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 shadow-sm flex items-start gap-3">
-          <AlertTriangle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+        <div
+          role="status"
+          className="p-4 rounded-md bg-semantic-amber-light border border-semantic-amber-border text-[#6B440E] flex items-start gap-3"
+        >
+          <AlertTriangle className="w-5 h-5 text-semantic-amber flex-shrink-0 mt-0.5" aria-hidden="true" />
           <div className="text-xs sm:text-sm">
-            <span className="font-bold">Ticket is Currently On Hold: </span>
-            <p className="mt-0.5">{ticket.holdReason}</p>
+            <span className="font-bold">Ticket Currently On Hold: </span>
+            <p className="mt-0.5 leading-relaxed">{ticket.holdReason}</p>
           </div>
         </div>
       )}
 
-      {/* Main Ticket Information Card */}
-      <Card className="border-borderline shadow-sm overflow-hidden">
-        {/* Ticket Header Bar */}
-        <div className="px-6 py-4 bg-navy text-white flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <h1 className="text-xl font-extrabold tracking-tight text-white">
+      {/* Main Ticket Editorial Dossier */}
+      <Card className="overflow-hidden shadow-editorial">
+        {/* Espresso-Burgundy Header Strip */}
+        <div className="px-6 py-5 bg-espresso text-paper flex flex-wrap items-center justify-between gap-3 border-b border-white/10">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-xl sm:text-2xl font-mono font-bold tracking-tight text-paper tabular-nums">
               {ticket.ticketNo}
             </h1>
-            <span className="text-xs px-2 py-0.5 rounded bg-blue text-sky font-semibold">
+            <span className="text-[11px] px-2.5 py-0.5 rounded-sm bg-burgundy border border-white/15 text-paper font-medium">
               {STRINGS.channel[ticket.channel] || ticket.channel}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <PriorityChip priority={ticket.priority} isOverdue={ticket.isOverdue} />
             <StatusChip status={ticket.status} />
           </div>
         </div>
 
-        <CardContent className="p-6 space-y-6">
-          {/* Action Slot (Triage, Technician Actions, or Reporter Replies) */}
-          {actionSlot && <div className="pb-4 border-b border-borderline">{actionSlot}</div>}
+        <CardContent className="p-4 sm:p-6 space-y-6">
+          {/* Visual Lifecycle Progress */}
+          <div className="p-3.5 sm:p-4 rounded-md bg-parchment border border-borderline">
+            <TicketProgressStepper status={ticket.status} />
+          </div>
 
-          {/* Core Info Grid */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-            {/* Building & Room */}
-            <div className="p-3 rounded-lg bg-canvas border border-borderline space-y-1">
+          {/* Action Slot (Triage, Technician Actions, or Reporter Actions) */}
+          {actionSlot && <div className="pb-6 border-b border-borderline">{actionSlot}</div>}
+
+          {/* Core Metadata Grid with Hairline Cells */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="p-3.5 rounded-sm bg-parchment border border-borderline space-y-1">
               <span className="text-muted font-medium flex items-center gap-1.5">
-                <Building2 className="w-3.5 h-3.5 text-blue" />
+                <Building2 className="w-3.5 h-3.5 text-burgundy" aria-hidden="true" />
                 Location
               </span>
-              <p className="font-bold text-navy text-sm">{ticket.building.name}</p>
+              <p className="font-semibold text-ink text-sm">{ticket.building.name}</p>
               <p className="text-muted">
                 {ticket.room.name} {ticket.room.floor ? `(${ticket.room.floor})` : ""}
               </p>
             </div>
 
-            {/* Category */}
-            <div className="p-3 rounded-lg bg-canvas border border-borderline space-y-1">
+            <div className="p-3.5 rounded-sm bg-parchment border border-borderline space-y-1">
               <span className="text-muted font-medium flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-blue" />
+                <ShieldCheck className="w-3.5 h-3.5 text-burgundy" aria-hidden="true" />
                 Category
               </span>
-              <p className="font-bold text-navy text-sm">{ticket.category.name}</p>
+              <p className="font-semibold text-ink text-sm">{ticket.category.name}</p>
               {ticket.isSafetyHazard && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-semantic-red">
-                  <AlertTriangle className="w-3 h-3" /> Safety Hazard
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-semantic-red">
+                  <AlertTriangle className="w-3 h-3" aria-hidden="true" /> Safety Hazard
                 </span>
               )}
             </div>
 
-            {/* Reporter Info */}
-            <div className="p-3 rounded-lg bg-canvas border border-borderline space-y-1">
+            <div className="p-3.5 rounded-sm bg-parchment border border-borderline space-y-1">
               <span className="text-muted font-medium flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-blue" />
+                <User className="w-3.5 h-3.5 text-burgundy" aria-hidden="true" />
                 Reported By
               </span>
-              <p className="font-bold text-navy text-sm">{ticket.reporter.name}</p>
+              <p className="font-semibold text-ink text-sm">{ticket.reporter.name}</p>
               <p className="text-muted truncate">{ticket.reporter.email}</p>
               {ticket.reporter.phone && (
-                <p className="text-muted">{ticket.reporter.phone}</p>
+                <p className="text-muted tabular-nums">{ticket.reporter.phone}</p>
               )}
             </div>
 
-            {/* Assignee & Dates */}
-            <div className="p-3 rounded-lg bg-canvas border border-borderline space-y-1">
+            <div className="p-3.5 rounded-sm bg-parchment border border-borderline space-y-1">
               <span className="text-muted font-medium flex items-center gap-1.5">
-                <Calendar className="w-3.5 h-3.5 text-blue" />
+                <Calendar className="w-3.5 h-3.5 text-burgundy" aria-hidden="true" />
                 Assignee & Target Date
               </span>
               {ticket.assignee ? (
                 <div>
-                  <p className="font-bold text-navy text-sm">{ticket.assignee.name}</p>
+                  <p className="font-semibold text-ink text-sm">{ticket.assignee.name}</p>
                   <p className="text-muted capitalize">
                     {ticket.assignee.specialization || "General"}
                   </p>
                 </div>
               ) : (
-                <p className="text-slate-400 italic">Unassigned</p>
+                <p className="text-muted italic">Unassigned</p>
               )}
               {ticket.targetDate && (
-                <p className="text-[11px] font-semibold text-navy mt-1">
+                <p className="text-[11px] font-semibold text-ink mt-1 tabular-nums">
                   Due: {format(new Date(ticket.targetDate), "MMM d, yyyy")}
                 </p>
               )}
             </div>
           </div>
 
-          {/* Description */}
-          <div className="space-y-1.5">
-            <h4 className="text-xs font-bold text-navy uppercase tracking-wider">
+          {/* Issue Description */}
+          <div className="space-y-2">
+            <h2 className="text-[11px] font-semibold text-muted uppercase tracking-[0.12em]">
               Issue Description
-            </h4>
-            <div className="p-4 rounded-lg bg-slate-50 border border-borderline text-sm text-body leading-relaxed whitespace-pre-wrap">
+            </h2>
+            <div className="p-4 rounded-sm bg-parchment border border-borderline text-sm text-ink leading-relaxed whitespace-pre-wrap">
               {ticket.description}
             </div>
           </div>
 
           {/* Photos Gallery (Before & After) */}
           {(beforePhotos.length > 0 || afterPhotos.length > 0) && (
-            <div className="space-y-3 pt-2">
-              <h4 className="text-xs font-bold text-navy uppercase tracking-wider flex items-center gap-1.5">
-                <ImageIcon className="w-4 h-4 text-blue" />
-                Attached Photos
-              </h4>
+            <div className="space-y-3 pt-1">
+              <h2 className="text-[11px] font-semibold text-muted uppercase tracking-[0.12em] flex items-center gap-1.5">
+                <ImageIcon className="w-3.5 h-3.5 text-burgundy" aria-hidden="true" />
+                Attached Evidence Photos
+              </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {beforePhotos.map((photo) => (
                   <div
                     key={photo.id}
-                    className="border border-borderline rounded-lg p-2 bg-canvas space-y-1"
+                    className="border border-borderline rounded-sm p-3 bg-parchment space-y-2"
                   >
-                    <span className="text-[11px] font-bold text-navy px-2 py-0.5 rounded bg-ice/40 inline-block mb-1">
-                      Before Inspection
-                    </span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-ink px-2 py-0.5 rounded-sm bg-ivory border border-borderline">
+                        Before Inspection
+                      </span>
+                      <a
+                        href={photo.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] font-medium text-burgundy hover:underline inline-flex items-center gap-1"
+                      >
+                        <span>Open full</span>
+                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                      </a>
+                    </div>
                     <a
                       href={photo.fileUrl}
                       target="_blank"
@@ -215,8 +229,8 @@ export function TicketDetailView({
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={photo.fileUrl}
-                        alt="Before maintenance photo"
-                        className="w-full h-48 object-cover rounded border border-borderline hover:opacity-95 transition-opacity"
+                        alt="Before maintenance evidence"
+                        className="w-full h-52 object-cover rounded-sm border border-borderline hover:opacity-95 transition-opacity"
                       />
                     </a>
                   </div>
@@ -225,11 +239,22 @@ export function TicketDetailView({
                 {afterPhotos.map((photo) => (
                   <div
                     key={photo.id}
-                    className="border border-borderline rounded-lg p-2 bg-canvas space-y-1"
+                    className="border border-borderline rounded-sm p-3 bg-parchment space-y-2"
                   >
-                    <span className="text-[11px] font-bold text-emerald-800 px-2 py-0.5 rounded bg-emerald-100 inline-block mb-1">
-                      After Resolution
-                    </span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-[#1F4B36] px-2 py-0.5 rounded-sm bg-semantic-green-light border border-semantic-green-border">
+                        After Resolution
+                      </span>
+                      <a
+                        href={photo.fileUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[11px] font-medium text-burgundy hover:underline inline-flex items-center gap-1"
+                      >
+                        <span>Open full</span>
+                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                      </a>
+                    </div>
                     <a
                       href={photo.fileUrl}
                       target="_blank"
@@ -239,8 +264,8 @@ export function TicketDetailView({
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={photo.fileUrl}
-                        alt="After maintenance completion photo"
-                        className="w-full h-48 object-cover rounded border border-borderline hover:opacity-95 transition-opacity"
+                        alt="After maintenance completion evidence"
+                        className="w-full h-52 object-cover rounded-sm border border-borderline hover:opacity-95 transition-opacity"
                       />
                     </a>
                   </div>
@@ -249,11 +274,11 @@ export function TicketDetailView({
             </div>
           )}
 
-          {/* Timeline of Status History */}
-          <div className="pt-4 border-t border-borderline space-y-4">
-            <h4 className="text-xs font-bold text-navy uppercase tracking-wider">
+          {/* Append-only Timeline */}
+          <div className="pt-5 border-t border-borderline space-y-4">
+            <h2 className="text-[11px] font-semibold text-muted uppercase tracking-[0.12em]">
               Status & Activity Timeline
-            </h4>
+            </h2>
             <Timeline history={ticket.statusHistory || []} />
           </div>
         </CardContent>

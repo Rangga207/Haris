@@ -64,6 +64,7 @@ Verify all variables in **Vercel Dashboard -> Project Settings -> Environment Va
 | `EMERGENCY_PHONE` / `NEXT_PUBLIC_EMERGENCY_PHONE` | Recommended | Campus emergency contact number displayed on `/login` and `/requests/new` (`BR-07`). | [ ] |
 | `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | **Recommended in Prod** | Required for persistent `BEFORE` / `AFTER` photo uploads (`US-03`, `US-10`) because Vercel serverless `/public/uploads` is ephemeral/read-only. | [ ] |
 | `CRON_SECRET` | Recommended | Bearer token authenticating scheduled calls to `POST /api/cron/auto-close` (`US-23`). | [ ] |
+| `RESEND_API_KEY` or `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` + `EMAIL_FROM` + `APP_URL` | Recommended (`CR-01` / `US-22`) | Enables Critical ticket email alerts to active Administrators via Resend API or Nodemailer SMTP. | [ ] |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `SUPABASE_JWKS_URL` | Optional | Set when Supabase client/auth/storage project metadata is used. | [ ] |
 | Vercel System Env Vars (`VERCEL_GIT_COMMIT_REF`) | **Yes** | **Automatically expose System Environment Variables** enabled in Vercel Project Settings so `scripts/vercel-ignore.sh` enforces `main`-only builds. | [ ] |
 

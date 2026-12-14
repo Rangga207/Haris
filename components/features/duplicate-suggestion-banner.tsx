@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Copy, AlertTriangle, ArrowRight } from "lucide-react";
+import { Copy } from "lucide-react";
 import { Button } from "../ui/button";
 import { useToast } from "../ui/toast";
 
@@ -67,7 +67,6 @@ export function DuplicateSuggestionBanner({
       const data = await res.json();
       if (!res.ok) {
         toastError(data.message || "Failed to merge tickets");
-        setIsMerging(false);
         return;
       }
 
@@ -75,38 +74,41 @@ export function DuplicateSuggestionBanner({
       router.refresh();
     } catch {
       toastError("Network error while merging tickets");
+    } finally {
       setIsMerging(false);
     }
   };
 
   return (
-    <div className="p-4 rounded-lg bg-sky/15 border border-sky/50 text-navy space-y-3 shadow-sm">
+    <div className="p-4 rounded-md bg-semantic-info-light border border-semantic-info-border text-ink space-y-3">
       <div className="flex items-center gap-2">
-        <Copy className="w-5 h-5 text-blue flex-shrink-0" />
-        <h4 className="text-xs sm:text-sm font-bold">
+        <Copy className="w-4 h-4 text-semantic-info flex-shrink-0" aria-hidden="true" />
+        <h3 className="text-xs sm:text-sm font-semibold text-[#1D4263]">
           Potential Duplicate Detected ({duplicates.length} open tickets in same room & category)
-        </h4>
+        </h3>
       </div>
 
-      <p className="text-xs text-muted">
-        Earlier active tickets were found for this exact location. You can merge this request into an existing primary ticket to streamline technician workload.
+      <p className="text-xs text-muted leading-relaxed">
+        Earlier active tickets exist for this exact room and category. Select a primary ticket below to merge this duplicate and prevent double dispatch.
       </p>
 
-      <div className="space-y-2">
+      <fieldset className="space-y-2">
+        <legend className="visually-hidden">Select primary ticket to merge into</legend>
         {duplicates.map((d) => (
-          <div
+          <label
             key={d.id}
-            onClick={() => setSelectedPrimary(d.id)}
-            className={`p-2.5 rounded border text-xs cursor-pointer flex items-center justify-between transition-colors ${
+            className={`p-3 rounded-sm border text-xs cursor-pointer flex items-center justify-between gap-3 transition-colors ${
               selectedPrimary === d.id
-                ? "bg-white border-blue shadow-sm"
-                : "bg-white/60 border-borderline hover:bg-white"
+                ? "bg-parchment border-burgundy shadow-sm"
+                : "bg-parchment/70 border-borderline hover:bg-parchment"
             }`}
           >
-            <div>
-              <span className="font-bold text-blue mr-2">{d.ticketNo}</span>
-              <span className="text-navy">{d.reporter.name}: </span>
-              <span className="text-muted truncate inline-block max-w-xs align-bottom">
+            <div className="min-w-0 flex-1">
+              <span className="font-mono font-bold text-burgundy mr-2 tabular-nums">
+                {d.ticketNo}
+              </span>
+              <span className="font-medium text-ink">{d.reporter.name}: </span>
+              <span className="text-muted truncate inline-block max-w-sm align-bottom">
                 {d.description}
               </span>
             </div>
@@ -114,13 +116,14 @@ export function DuplicateSuggestionBanner({
             <input
               type="radio"
               name="primaryTicket"
+              value={d.id}
               checked={selectedPrimary === d.id}
               onChange={() => setSelectedPrimary(d.id)}
-              className="text-blue"
+              className="accent-burgundy flex-shrink-0"
             />
-          </div>
+          </label>
         ))}
-      </div>
+      </fieldset>
 
       <div className="pt-1">
         <Button

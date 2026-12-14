@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useId } from "react";
 import { UploadCloud, X, AlertCircle } from "lucide-react";
 import { STRINGS } from "@/lib/constants/strings";
 import { cn } from "./button";
@@ -27,6 +27,7 @@ export function FileDropzone({ onFileSelect, error, label }: FileDropzoneProps) 
   const [localError, setLocalError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const inputId = useId();
 
   const clearSelection = (errorMessage: string | null = null) => {
     setSelectedFile(null);
@@ -86,7 +87,7 @@ export function FileDropzone({ onFileSelect, error, label }: FileDropzoneProps) 
 
   return (
     <div className="w-full space-y-2">
-      <label className="block text-sm font-medium text-navy">
+      <label htmlFor={inputId} className="block text-xs font-semibold tracking-wide text-ink">
         {label || STRINGS.requestForm.photoLabel}
       </label>
 
@@ -99,13 +100,22 @@ export function FileDropzone({ onFileSelect, error, label }: FileDropzoneProps) 
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
           onClick={() => inputRef.current?.click()}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              inputRef.current?.click();
+            }
+          }}
           className={cn(
-            "border-2 border-dashed rounded-lg p-6 flex flex-col items-center justify-center cursor-pointer transition-colors bg-white hover:bg-slate-50",
-            isDragging ? "border-sky bg-ice/10" : "border-borderline",
-            displayError && "border-semantic-red bg-red-50/30"
+            "border border-dashed rounded-md p-6 flex flex-col items-center justify-center cursor-pointer transition-colors bg-parchment hover:bg-ivory/50",
+            isDragging ? "border-burgundy bg-burgundy/5" : "border-stone",
+            displayError && "border-semantic-red bg-semantic-red-light/40"
           )}
         >
           <input
+            id={inputId}
             ref={inputRef}
             type="file"
             accept="image/png, image/jpeg, image/jpg"
@@ -117,31 +127,33 @@ export function FileDropzone({ onFileSelect, error, label }: FileDropzoneProps) 
               }
             }}
           />
-          <UploadCloud className="w-10 h-10 text-blue mb-2" />
-          <p className="text-sm font-medium text-navy">
+          <UploadCloud aria-hidden="true" className="w-8 h-8 text-burgundy mb-2" />
+          <p className="text-sm font-medium text-ink text-center">
             {STRINGS.requestForm.dropzoneDrag}
           </p>
-          <p className="text-xs text-muted mt-1">{STRINGS.requestForm.photoHint}</p>
+          <p className="text-xs text-muted mt-1 text-center">
+            {STRINGS.requestForm.photoHint}
+          </p>
         </div>
       ) : (
-        <div className="relative border border-borderline rounded-lg p-3 bg-white flex items-center gap-4">
+        <div className="relative border border-borderline rounded-md p-3 bg-parchment flex items-center gap-4">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={previewUrl}
-            alt="Upload preview"
-            className="w-20 h-20 object-cover rounded border border-borderline"
+            alt="Attached photo preview"
+            className="w-20 h-20 object-cover rounded-sm border border-borderline"
           />
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-navy truncate">
+            <p className="text-sm font-medium text-ink truncate">
               {selectedFile?.name}
             </p>
-            <p className="text-xs text-muted">
+            <p className="text-xs text-muted tabular-nums">
               {selectedFile ? formatFileSize(selectedFile.size) : "0 KB"}
             </p>
             <button
               type="button"
               onClick={() => inputRef.current?.click()}
-              className="text-xs text-blue hover:underline mt-1 block"
+              className="text-xs font-medium text-burgundy hover:underline mt-1 block"
             >
               {STRINGS.requestForm.dropzoneChange}
             </button>
@@ -150,11 +162,12 @@ export function FileDropzone({ onFileSelect, error, label }: FileDropzoneProps) 
             type="button"
             aria-label="Remove attached photo"
             onClick={() => handleFile(null)}
-            className="p-1.5 text-muted hover:text-semantic-red hover:bg-red-50 rounded-full"
+            className="p-1.5 text-muted hover:text-semantic-red hover:bg-semantic-red-light rounded-sm min-w-[32px] min-h-[32px] inline-flex items-center justify-center"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
           <input
+            id={inputId}
             ref={inputRef}
             type="file"
             accept="image/png, image/jpeg, image/jpg"
@@ -174,7 +187,7 @@ export function FileDropzone({ onFileSelect, error, label }: FileDropzoneProps) 
           role="alert"
           className="text-xs font-medium text-semantic-red flex items-center gap-1.5"
         >
-          <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+          <AlertCircle aria-hidden="true" className="w-3.5 h-3.5 flex-shrink-0" />
           <span>{displayError}</span>
         </p>
       )}
