@@ -13,6 +13,7 @@ export async function middleware(request: NextRequest) {
   // 1. Skip static assets, health check, cron (validated via CRON_SECRET), and internal Next.js paths
   if (
     pathname.startsWith("/_next") ||
+    pathname === "/health" ||
     pathname.startsWith("/api/health") ||
     pathname.startsWith("/api/cron") ||
     pathname.startsWith("/api/auth/login") ||
