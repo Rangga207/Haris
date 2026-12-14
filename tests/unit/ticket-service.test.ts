@@ -3,6 +3,7 @@ import {
   updateTicketPriority,
   assignTechnician,
   transitionTicketStatus,
+  addTicketProgressNote,
 } from "@/lib/ticket-service";
 import { db } from "@/lib/db";
 
@@ -232,6 +233,183 @@ describe("Ticket Service Workflow & Rules", () => {
 
       expect(res.status).toBe(TicketStatus.RESOLVED);
       expect(db.ticketStatusHistory.create).toHaveBeenCalled();
+    });
+
+    it("saves AFTER attachment when afterPhotoUrl is supplied on RESOLVED (TC-012)", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValue({
+        id: "ticket-1",
+        ticketNo: "CF-202611-0001",
+        status: TicketStatus.IN_PROGRESS,
+        assigneeId: "tech-1",
+        reporterId: "user-1",
+      });
+
+      (db.ticket.update as jest.Mock).mockResolvedValue({
+        id: "ticket-1",
+        status: TicketStatus.RESOLVED,
+        resolvedAt: new Date(),
+      });
+
+      await transitionTicketStatus({
+        ticketId: "ticket-1",
+        toStatus: TicketStatus.RESOLVED,
+        note: "Installed new wall outlet and tested voltage.",
+        afterPhotoUrl: "/uploads/after-fix.jpg",
+        actor: { id: "tech-1", name: "Agus Pratama", role: Role.TECHNICIAN },
+      });
+
+      expect(db.ticketAttachment.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({
+          ticketId: "ticket-1",
+          uploadedById: "tech-1",
+          fileUrl: "/uploads/after-fix.jpg",
+          kind: "AFTER",
+        }),
+      });
+    });
+
+    it("stores holdReason on ON_HOLD and clears holdReason when resuming to IN_PROGRESS", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: "ticket-1",
+        ticketNo: "CF-202611-0001",
+        status: TicketStatus.IN_PROGRESS,
+        assigneeId: "tech-1",
+        reporterId: "user-1",
+      });
+      (db.ticket.update as jest.Mock).mockResolvedValueOnce({
+        id: "ticket-1",
+        status: TicketStatus.ON_HOLD,
+        holdReason: "Waiting for spare part",
+      });
+
+      await transitionTicketStatus({
+        ticketId: "ticket-1",
+        toStatus: TicketStatus.ON_HOLD,
+        reason: "Waiting for spare part",
+        actor: { id: "tech-1", name: "Agus Pratama", role: Role.TECHNICIAN },
+      });
+
+      expect(db.ticket.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: TicketStatus.ON_HOLD,
+            holdReason: "Waiting for spare part",
+          }),
+        })
+      );
+
+      (db.ticket.findUnique as jest.Mock).mockResolvedValueOnce({
+        id: "ticket-1",
+        ticketNo: "CF-202611-0001",
+        status: TicketStatus.ON_HOLD,
+        assigneeId: "tech-1",
+        reporterId: "user-1",
+      });
+      (db.ticket.update as jest.Mock).mockResolvedValueOnce({
+        id: "ticket-1",
+        status: TicketStatus.IN_PROGRESS,
+        holdReason: null,
+      });
+
+      await transitionTicketStatus({
+        ticketId: "ticket-1",
+        toStatus: TicketStatus.IN_PROGRESS,
+        note: "Parts received, resuming repair",
+        actor: { id: "tech-1", name: "Agus Pratama", role: Role.TECHNICIAN },
+      });
+
+      expect(db.ticket.update).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: TicketStatus.IN_PROGRESS,
+            holdReason: null,
+          }),
+        })
+      );
+    });
+
+    it("rejects invalid transition from ASSIGNED directly to CLOSED (TC-014)", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValue({
+        id: "ticket-1",
+        status: TicketStatus.ASSIGNED,
+        assigneeId: "tech-1",
+        reporterId: "user-1",
+      });
+
+      await expect(
+        transitionTicketStatus({
+          ticketId: "ticket-1",
+          toStatus: TicketStatus.CLOSED,
+          note: "Attempted direct close",
+          actor: { id: "tech-1", name: "Agus Pratama", role: Role.TECHNICIAN },
+        })
+      ).rejects.toThrow(/not permitted/i);
+    });
+  });
+
+  describe("addTicketProgressNote", () => {
+    it("rejects empty progress notes", async () => {
+      await expect(
+        addTicketProgressNote({
+          ticketId: "ticket-1",
+          note: "   ",
+          actor: { id: "tech-1", name: "Agus Pratama", role: Role.TECHNICIAN },
+        })
+      ).rejects.toThrow(/progress note message is required/i);
+    });
+
+    it("rejects technician adding notes to another technician's ticket", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValue({
+        id: "ticket-1",
+        ticketNo: "CF-202611-0001",
+        status: TicketStatus.IN_PROGRESS,
+        assigneeId: "tech-owner",
+        reporterId: "user-1",
+      });
+
+      await expect(
+        addTicketProgressNote({
+          ticketId: "ticket-1",
+          note: "Checked circuit breaker",
+          actor: { id: "other-tech", name: "Other Tech", role: Role.TECHNICIAN },
+        })
+      ).rejects.toThrow(/assigned directly to you/i);
+    });
+
+    it("appends progress note to status history and notifies reporter", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValue({
+        id: "ticket-1",
+        ticketNo: "CF-202611-0001",
+        status: TicketStatus.IN_PROGRESS,
+        assigneeId: "tech-1",
+        reporterId: "reporter-1",
+      });
+      (db.ticketStatusHistory.create as jest.Mock).mockResolvedValue({
+        id: "hist-1",
+        fromStatus: TicketStatus.IN_PROGRESS,
+        toStatus: TicketStatus.IN_PROGRESS,
+        note: "Replaced blown 20A breaker, testing load.",
+      });
+
+      const entry = await addTicketProgressNote({
+        ticketId: "ticket-1",
+        note: "Replaced blown 20A breaker, testing load.",
+        actor: { id: "tech-1", name: "Agus Pratama", role: Role.TECHNICIAN },
+      });
+
+      expect(entry.note).toBe("Replaced blown 20A breaker, testing load.");
+      expect(db.ticketStatusHistory.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            ticketId: "ticket-1",
+            fromStatus: TicketStatus.IN_PROGRESS,
+            toStatus: TicketStatus.IN_PROGRESS,
+            changedById: "tech-1",
+            note: "Replaced blown 20A breaker, testing load.",
+          }),
+        })
+      );
+      expect(db.notification.create).toHaveBeenCalled();
     });
   });
 });

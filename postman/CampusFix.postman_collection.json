@@ -351,7 +351,7 @@
           }
         },
         {
-          "name": "Transition Status (Start / Hold / Resolve)",
+          "name": "Transition Status - Start Work (IN_PROGRESS)",
           "request": {
             "method": "POST",
             "header": [
@@ -360,6 +360,62 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"IN_PROGRESS\",\n  \"note\": \"Starting site diagnostic now.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{sampleTicketId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tickets", "{{sampleTicketId}}", "status"]
+            }
+          }
+        },
+        {
+          "name": "Add Technician Progress Note (US-10)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Replaced faulty outlet module; verifying breaker stability.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{sampleTicketId}}/history",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tickets", "{{sampleTicketId}}", "history"]
+            }
+          }
+        },
+        {
+          "name": "Transition Status - Put On Hold (TC-013)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ON_HOLD\",\n  \"reason\": \"Waiting for replacement capacitor from warehouse.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/tickets/{{sampleTicketId}}/status",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "tickets", "{{sampleTicketId}}", "status"]
+            }
+          }
+        },
+        {
+          "name": "Transition Status - Resolve with Notes & After Photo (TC-012)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "status", "value": "RESOLVED", "type": "text" },
+                { "key": "note", "value": "Replaced capacitor and verified cooling at 21C.", "type": "text" },
+                { "key": "photo", "type": "file", "src": [] }
+              ]
             },
             "url": {
               "raw": "{{baseUrl}}/api/tickets/{{sampleTicketId}}/status",

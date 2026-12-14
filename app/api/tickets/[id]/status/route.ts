@@ -47,10 +47,18 @@ export async function POST(
         }
       }
     } else {
-      const body = await request.json();
+      let body: Record<string, unknown>;
+      try {
+        body = await request.json();
+      } catch {
+        return NextResponse.json(
+          createErrorResponse("VALIDATION_ERROR", "Invalid JSON payload"),
+          { status: 400 }
+        );
+      }
       toStatus = body.status as TicketStatus;
-      note = body.note;
-      reason = body.reason;
+      note = typeof body.note === "string" ? body.note : undefined;
+      reason = typeof body.reason === "string" ? body.reason : undefined;
     }
 
     if (!toStatus || !Object.values(TicketStatus).includes(toStatus)) {
@@ -77,7 +85,14 @@ export async function POST(
   } catch (error) {
     console.error("POST /api/tickets/[id]/status error:", error);
     const message = error instanceof Error ? error.message : "Transition failed";
-    const status = message.includes("not permitted") || message.includes("terminal") ? 409 : 400;
+    let status = 400;
+    if (message.includes("not found")) {
+      status = 404;
+    } else if (message.includes("only update tickets assigned") || message.includes("not authorized")) {
+      status = 403;
+    } else if (message.includes("not permitted") || message.includes("terminal")) {
+      status = 409;
+    }
     return NextResponse.json(
       createErrorResponse("TRANSITION_ERROR", message),
       { status }
