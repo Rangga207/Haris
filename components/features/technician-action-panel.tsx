@@ -218,18 +218,17 @@ export function TechnicianActionPanel({
     status === TicketStatus.ON_HOLD;
 
   return (
-    <div className="bg-canvas border border-borderline rounded-lg p-4 space-y-4 shadow-sm">
+    <div className="bg-parchment border border-borderline rounded-md p-5 space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h3 className="text-sm font-bold text-navy">
-            Technician Job Actions
-          </h3>
-          <p className="text-xs text-muted">
-            Current status: <span className="font-semibold text-navy">{status}</span>
+          <h3 className="text-sm font-semibold text-ink">Field Actions</h3>
+          <p className="text-xs text-muted mt-0.5">
+            Status:{" "}
+            <span className="font-semibold text-ink">{status.replace(/_/g, " ")}</span>
           </p>
         </div>
 
-        {/* Action Buttons */}
+        {/* Mobile-first Responsive Action Controls */}
         <div className="flex flex-wrap items-center gap-2">
           {status === TicketStatus.ASSIGNED && (
             <Button
@@ -240,7 +239,7 @@ export function TechnicianActionPanel({
               onClick={() => openMode("start")}
               disabled={isLoading}
             >
-              <Play className="w-3.5 h-3.5 mr-1" />
+              <Play className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
               Start Work
             </Button>
           )}
@@ -254,8 +253,8 @@ export function TechnicianActionPanel({
               onClick={() => openMode("start")}
               disabled={isLoading}
             >
-              <Play className="w-3.5 h-3.5 mr-1" />
-              Resume Work
+              <Play className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+              Resume
             </Button>
           )}
 
@@ -268,7 +267,7 @@ export function TechnicianActionPanel({
               onClick={() => openMode("note")}
               disabled={isLoading}
             >
-              <MessageSquarePlus className="w-3.5 h-3.5 mr-1 text-blue" />
+              <MessageSquarePlus className="w-3.5 h-3.5 mr-1.5 text-burgundy" aria-hidden="true" />
               Add Note
             </Button>
           )}
@@ -283,20 +282,20 @@ export function TechnicianActionPanel({
                 onClick={() => openMode("hold")}
                 disabled={isLoading}
               >
-                <Pause className="w-3.5 h-3.5 mr-1 text-amber-600" />
-                Put On Hold
+                <Pause className="w-3.5 h-3.5 mr-1.5 text-semantic-amber" aria-hidden="true" />
+                Hold
               </Button>
 
               <Button
                 type="button"
                 variant="primary"
                 size="sm"
-                className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white"
+                className="w-full sm:w-auto bg-semantic-green hover:bg-[#24543D] border-semantic-green text-paper"
                 onClick={() => openMode("resolve")}
                 disabled={isLoading}
               >
-                <CheckCircle2 className="w-3.5 h-3.5 mr-1" />
-                Resolve Ticket
+                <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+                Resolve
               </Button>
             </>
           )}
@@ -306,26 +305,21 @@ export function TechnicianActionPanel({
       {errorMessage && (
         <div
           role="alert"
-          className="p-3 rounded-md bg-semantic-red/10 border border-semantic-red/30 text-semantic-red text-xs font-medium flex items-center gap-2"
+          className="p-3 rounded-sm bg-semantic-red-light border border-semantic-red-border text-[#7D1F19] text-xs font-medium flex items-center gap-2"
         >
-          <AlertCircle className="w-4 h-4 flex-shrink-0" />
+          <AlertCircle className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
           <span>{errorMessage}</span>
         </div>
       )}
 
-      {/* Modal: Start / Resume work with optional note */}
       {modalMode === "start" && (
-        <form onSubmit={handleStartOrResume} className="pt-3 border-t border-borderline space-y-3">
+        <form onSubmit={handleStartOrResume} className="pt-4 border-t border-borderline space-y-3">
           <Textarea
-            label={
-              status === TicketStatus.ON_HOLD
-                ? "Resume Work Note (Optional)"
-                : "Start Work Note (Optional)"
-            }
+            label={status === TicketStatus.ON_HOLD ? "Note (Optional)" : "Start Note (Optional)"}
             placeholder={
               status === TicketStatus.ON_HOLD
-                ? "e.g. Spare part arrived, resuming repair..."
-                : "e.g. Arrived at location, beginning diagnostic check..."
+                ? "e.g. Spare part arrived..."
+                : "e.g. On site checking circuit..."
             }
             value={startOrResumeNote}
             onChange={(e) => setStartOrResumeNote(e.target.value)}
@@ -333,7 +327,7 @@ export function TechnicianActionPanel({
           />
           <div className="flex flex-wrap items-center gap-2">
             <Button type="submit" variant="primary" size="sm" isLoading={isLoading}>
-              {status === TicketStatus.ON_HOLD ? "Confirm Resume Work" : "Confirm Start Work"}
+              {status === TicketStatus.ON_HOLD ? "Confirm Resume" : "Start Now"}
             </Button>
             <Button
               type="button"
@@ -347,12 +341,11 @@ export function TechnicianActionPanel({
         </form>
       )}
 
-      {/* Modal: Add progress note without changing status */}
       {modalMode === "note" && (
-        <form onSubmit={handleAddProgressNote} className="pt-3 border-t border-borderline space-y-3">
+        <form onSubmit={handleAddProgressNote} className="pt-4 border-t border-borderline space-y-3">
           <Textarea
-            label="Work Progress Note (Required)"
-            placeholder="e.g. Replaced blown fuse, monitoring circuit stability for 30 minutes..."
+            label="Work Note"
+            placeholder="e.g. Replaced blown fuse, testing circuit..."
             value={progressNote}
             onChange={(e) => setProgressNote(e.target.value)}
             required
@@ -374,12 +367,11 @@ export function TechnicianActionPanel({
         </form>
       )}
 
-      {/* Modal: Put on hold */}
       {modalMode === "hold" && (
-        <form onSubmit={handlePutOnHold} className="pt-3 border-t border-borderline space-y-3">
+        <form onSubmit={handlePutOnHold} className="pt-4 border-t border-borderline space-y-3">
           <Textarea
-            label="Reason for Hold (Required)"
-            placeholder="e.g. Waiting for replacement capacitor from warehouse..."
+            label="Hold Reason"
+            placeholder="e.g. Waiting for replacement part..."
             value={holdReason}
             onChange={(e) => setHoldReason(e.target.value)}
             required
@@ -401,20 +393,19 @@ export function TechnicianActionPanel({
         </form>
       )}
 
-      {/* Modal: Resolve job */}
       {modalMode === "resolve" && (
-        <form onSubmit={handleResolve} className="pt-3 border-t border-borderline space-y-4">
+        <form onSubmit={handleResolve} className="pt-4 border-t border-borderline space-y-4">
           <Textarea
-            label="Work Completion Notes (Required)"
-            placeholder="Describe the repair actions taken and test results..."
+            label="What did you fix?"
+            placeholder="Short summary of work completed..."
             value={completionNotes}
             onChange={(e) => setCompletionNotes(e.target.value)}
             required
-            rows={3}
+            rows={2}
           />
 
           <FileDropzone
-            label="Attach After Photo (Optional)"
+            label="After Photo (Optional)"
             onFileSelect={(file) => setAfterPhotoFile(file)}
           />
 
@@ -423,10 +414,10 @@ export function TechnicianActionPanel({
               type="submit"
               variant="primary"
               size="sm"
-              className="bg-emerald-600 hover:bg-emerald-700"
+              className="bg-semantic-green hover:bg-[#24543D] border-semantic-green text-paper"
               isLoading={isLoading}
             >
-              Submit Completion & Resolve
+              Mark Resolved
             </Button>
             <Button
               type="button"

@@ -50,7 +50,6 @@ export function ReporterReplyPanel({
       const data = await res.json();
       if (!res.ok) {
         toastError(data.message || "Failed to submit response");
-        setIsLoading(false);
         return;
       }
 
@@ -58,20 +57,21 @@ export function ReporterReplyPanel({
       router.refresh();
     } catch {
       toastError("Network error");
+    } finally {
       setIsLoading(false);
     }
   };
 
   return (
-    <div className="p-4 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 space-y-3 shadow-sm">
+    <div className="p-5 rounded-md bg-semantic-amber-light border border-semantic-amber-border text-[#6B440E] space-y-3.5">
       <div className="flex items-start gap-2.5">
-        <HelpCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+        <HelpCircle className="w-5 h-5 text-semantic-amber flex-shrink-0 mt-0.5" aria-hidden="true" />
         <div>
-          <h4 className="text-sm font-bold text-amber-900">
-            Action Required: Facilities Dispatcher Requested More Information
-          </h4>
+          <h3 className="text-sm font-semibold text-[#573609]">
+            More Info Requested
+          </h3>
           {latestNote && (
-            <p className="text-xs text-amber-800 mt-1 italic bg-amber-100/60 p-2 rounded border border-amber-200">
+            <p className="text-xs text-[#6B440E] mt-1.5 italic bg-parchment/80 p-2.5 rounded-sm border border-semantic-amber-border">
               &quot;{latestNote}&quot;
             </p>
           )}
@@ -80,10 +80,11 @@ export function ReporterReplyPanel({
 
       <form onSubmit={handleSendResponse} className="space-y-3 pt-1">
         <Textarea
-          placeholder="Type your response or additional location details here..."
+          label="Reply"
+          placeholder="Add room detail or clarification..."
           value={response}
           onChange={(e) => setResponse(e.target.value)}
-          rows={3}
+          rows={2}
           required
         />
 
@@ -91,11 +92,11 @@ export function ReporterReplyPanel({
           type="submit"
           variant="primary"
           size="sm"
-          className="bg-amber-700 hover:bg-amber-800 text-white"
+          className="bg-semantic-amber hover:bg-[#7E4F12] border-semantic-amber text-paper"
           isLoading={isLoading}
         >
-          <Send className="w-3.5 h-3.5 mr-1.5" />
-          Submit Information to Dispatcher
+          <Send className="w-3.5 h-3.5 mr-1.5" aria-hidden="true" />
+          Send Reply
         </Button>
       </form>
     </div>

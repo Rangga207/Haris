@@ -17,6 +17,7 @@ export async function middleware(request: NextRequest) {
     pathname.startsWith("/api/health") ||
     pathname.startsWith("/api/cron") ||
     pathname.startsWith("/api/auth/login") ||
+    pathname.startsWith("/api/auth/register") ||
     pathname.startsWith("/api/auth/logout") ||
     pathname.startsWith("/favicon.ico") ||
     pathname.startsWith("/uploads")
@@ -45,8 +46,8 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  // 4. Login page
-  if (pathname === "/login") {
+  // 4. Auth pages (Login & Register)
+  if (pathname === "/login" || pathname === "/register") {
     if (user) {
       return NextResponse.redirect(new URL(getDefaultRedirectForRole(user.role), request.url));
     }

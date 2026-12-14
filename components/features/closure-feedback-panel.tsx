@@ -6,8 +6,8 @@ import { TicketStatus } from "@prisma/client";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
 import { useToast } from "../ui/toast";
-import { Star, CheckCircle2, RotateCcw, MessageSquare, AlertCircle } from "lucide-react";
-import { isWithinReopenWindow } from "@/lib/closure-service";
+import { Star, CheckCircle2, RotateCcw, AlertCircle } from "lucide-react";
+import { isWithinReopenWindow } from "@/lib/closure-window";
 
 interface ClosureFeedbackPanelProps {
   ticketId: string;
@@ -34,7 +34,6 @@ export function ClosureFeedbackPanel({
 
   const canReopen = status === TicketStatus.RESOLVED && isWithinReopenWindow(resolvedAt);
 
-  // 1. Confirm Resolution & Close
   const handleConfirmClose = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -48,7 +47,6 @@ export function ClosureFeedbackPanel({
       const data = await res.json();
       if (!res.ok) {
         toastError(data.message || "Failed to confirm resolution");
-        setIsLoading(false);
         return;
       }
 
@@ -56,11 +54,11 @@ export function ClosureFeedbackPanel({
       router.refresh();
     } catch {
       toastError("Network error");
+    } finally {
       setIsLoading(false);
     }
   };
 
-  // 2. Reopen Ticket within 3-day window
   const handleReopen = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!reopenReason.trim()) {
@@ -79,7 +77,6 @@ export function ClosureFeedbackPanel({
       const data = await res.json();
       if (!res.ok) {
         toastError(data.message || "Failed to reopen ticket");
-        setIsLoading(false);
         return;
       }
 
@@ -88,11 +85,11 @@ export function ClosureFeedbackPanel({
       router.refresh();
     } catch {
       toastError("Network error");
+    } finally {
       setIsLoading(false);
     }
   };
 
-  // 3. Submit/Update Feedback for CLOSED ticket
   const handleUpdateFeedback = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
@@ -106,7 +103,6 @@ export function ClosureFeedbackPanel({
       const data = await res.json();
       if (!res.ok) {
         toastError(data.message || "Failed to submit feedback");
-        setIsLoading(false);
         return;
       }
 
@@ -114,6 +110,7 @@ export function ClosureFeedbackPanel({
       router.refresh();
     } catch {
       toastError("Network error");
+    } finally {
       setIsLoading(false);
     }
   };
@@ -123,49 +120,52 @@ export function ClosureFeedbackPanel({
   }
 
   return (
-    <div className="bg-canvas border border-borderline rounded-lg p-5 space-y-5 shadow-sm">
+    <div className="bg-parchment border border-borderline rounded-md p-5 space-y-5">
       {status === TicketStatus.RESOLVED && (
-        <div className="p-4 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-950 space-y-2">
+        <div className="p-4 rounded-sm bg-semantic-green-light border border-semantic-green-border text-[#1F4B36] space-y-1">
           <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-semantic-green flex-shrink-0" />
-            <h4 className="font-bold text-sm">
-              Work Completed by Technician: Please Verify & Confirm
-            </h4>
+            <CheckCircle2 className="w-5 h-5 text-semantic-green flex-shrink-0" aria-hidden="true" />
+            <h3 className="font-semibold text-sm">
+              Fix Completed — Confirm & Rate
+            </h3>
           </div>
-          <p className="text-xs text-emerald-800 leading-relaxed">
-            Please inspect the repairs. If satisfied, confirm closure below and rate the maintenance quality.
-            If the problem persists, you may reopen this ticket within 3 days.
+          <p className="text-xs leading-relaxed">
+            Happy with the repair? Rate and close below. Need more work? Reopen within 3 days.
           </p>
         </div>
       )}
 
-      {/* Confirmation & Rating Form */}
-      <form onSubmit={status === TicketStatus.RESOLVED ? handleConfirmClose : handleUpdateFeedback} className="space-y-4">
-        {/* Star Rating Picker */}
-        <div className="space-y-1">
-          <label className="block text-xs font-bold text-navy uppercase tracking-wider">
-            Rate Facilities Service Quality (1 to 5 Stars)
-          </label>
-          <div className="flex items-center gap-1.5 pt-1">
+      <form
+        onSubmit={status === TicketStatus.RESOLVED ? handleConfirmClose : handleUpdateFeedback}
+        className="space-y-4"
+      >
+        <div className="space-y-1.5">
+          <span className="block text-xs font-semibold text-ink uppercase tracking-wider">
+            Rate Repair Quality
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5 pt-0.5" role="radiogroup" aria-label="Service rating">
             {[1, 2, 3, 4, 5].map((star) => (
               <button
                 key={star}
                 type="button"
-                className="p-1 text-slate-300 hover:scale-110 transition-transform focus:outline-none"
+                role="radio"
+                aria-checked={rating === star}
+                aria-label={`${star} star${star > 1 ? "s" : ""}`}
+                className="p-1 rounded-sm transition-transform hover:scale-105"
                 onClick={() => setRating(star)}
                 onMouseEnter={() => setHoverRating(star)}
                 onMouseLeave={() => setHoverRating(0)}
               >
                 <Star
-                  className={`w-7 h-7 ${
+                  className={`w-6 h-6 ${
                     (hoverRating || rating) >= star
-                      ? "text-amber-400 fill-amber-400"
-                      : "text-slate-300"
+                      ? "text-semantic-amber fill-semantic-amber"
+                      : "text-stone"
                   }`}
                 />
               </button>
             ))}
-            <span className="text-xs font-bold text-navy ml-2">
+            <span className="text-xs font-semibold text-ink ml-2">
               {rating === 5
                 ? "Excellent (5/5)"
                 : rating === 4
@@ -179,16 +179,14 @@ export function ClosureFeedbackPanel({
           </div>
         </div>
 
-        {/* Comment field */}
         <Textarea
-          label="Feedback or Comments (Optional)"
-          placeholder="Share your thoughts on timeliness, cleanliness, or repair quality..."
+          label="Comment (Optional)"
+          placeholder="How was the repair?"
           rows={2}
           value={comment}
           onChange={(e) => setComment(e.target.value)}
         />
 
-        {/* Action Buttons */}
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           {status === TicketStatus.RESOLVED ? (
             <>
@@ -196,11 +194,11 @@ export function ClosureFeedbackPanel({
                 type="submit"
                 variant="primary"
                 size="md"
-                className="bg-semantic-green hover:bg-green-700"
+                className="bg-semantic-green hover:bg-[#24543D] border-semantic-green text-paper w-full sm:w-auto"
                 isLoading={isLoading}
               >
-                <CheckCircle2 className="w-4 h-4 mr-1.5" />
-                Confirm Resolution & Close Ticket
+                <CheckCircle2 className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                Confirm & Close
               </Button>
 
               {canReopen ? (
@@ -209,10 +207,10 @@ export function ClosureFeedbackPanel({
                   variant="secondary"
                   size="md"
                   onClick={() => setShowReopenModal(true)}
-                  className="text-semantic-red border-red-200 hover:bg-red-50"
+                  className="text-semantic-red border-semantic-red-border hover:bg-semantic-red-light w-full sm:w-auto"
                 >
-                  <RotateCcw className="w-4 h-4 mr-1.5" />
-                  Reopen Issue (Within 3 Days)
+                  <RotateCcw className="w-4 h-4 mr-1.5" aria-hidden="true" />
+                  Reopen Issue
                 </Button>
               ) : (
                 <span className="text-xs text-muted italic">
@@ -228,15 +226,15 @@ export function ClosureFeedbackPanel({
         </div>
       </form>
 
-      {/* Modal: Reopen Reason */}
       {showReopenModal && (
-        <div className="p-4 rounded-lg bg-red-50 border border-semantic-red/40 space-y-3">
-          <div className="flex items-center gap-2 text-semantic-red font-bold text-xs">
-            <AlertCircle className="w-4 h-4" />
+        <div className="p-4 rounded-sm bg-semantic-red-light border border-semantic-red-border space-y-3">
+          <div className="flex items-center gap-2 text-[#7D1F19] font-semibold text-xs">
+            <AlertCircle className="w-4 h-4" aria-hidden="true" />
             <span>State Reason for Reopening Ticket</span>
           </div>
 
           <Textarea
+            label="Reopen Reason"
             placeholder="Explain what was not fixed or what problem reoccurred..."
             rows={3}
             value={reopenReason}
@@ -244,7 +242,7 @@ export function ClosureFeedbackPanel({
             required
           />
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button
               type="button"
               variant="danger"

@@ -16,6 +16,7 @@ jest.mock("@/lib/db", () => ({
     },
     user: {
       findUnique: jest.fn(),
+      findMany: jest.fn(),
     },
     ticketAssignment: {
       create: jest.fn(),
@@ -94,6 +95,48 @@ describe("Ticket Service Workflow & Rules", () => {
 
       expect(updated.priority).toBe(Priority.HIGH);
       expect(db.ticketStatusHistory.create).toHaveBeenCalled();
+    });
+
+    it("alerts active admins in-app when escalating priority to CRITICAL (US-22)", async () => {
+      (db.ticket.findUnique as jest.Mock).mockResolvedValue({
+        id: "ticket-2",
+        ticketNo: "CF-202612-0002",
+        description: "Burst water pipe near server rack",
+        isSafetyHazard: true,
+        channel: "WEB",
+        priority: Priority.HIGH,
+        category: { name: "Plumbing" },
+        building: { code: "ENG-A", name: "Engineering Complex" },
+        room: { name: "Server Room 305" },
+        reporter: { name: "Ahmad Fauzi", email: "reporter2@campusfix.edu" },
+        reporterId: "user-2",
+      });
+      (db.ticket.update as jest.Mock).mockResolvedValue({
+        id: "ticket-2",
+        priority: Priority.CRITICAL,
+      });
+      (db.user.findMany as jest.Mock).mockResolvedValue([
+        { id: "admin-1", name: "Admin", email: "admin@campusfix.edu" },
+      ]);
+
+      const updated = await updateTicketPriority({
+        ticketId: "ticket-2",
+        newPriority: Priority.CRITICAL,
+        reason: "Water approaching live electrical racks",
+        actor: { id: "admin-1", name: "Admin", role: Role.ADMIN },
+      });
+
+      expect(updated.priority).toBe(Priority.CRITICAL);
+      expect(db.notification.createMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.arrayContaining([
+            expect.objectContaining({
+              userId: "admin-1",
+              ticketId: "ticket-2",
+            }),
+          ]),
+        })
+      );
     });
   });
 

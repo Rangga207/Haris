@@ -1,5 +1,11 @@
 import { db } from "./db";
 import { Role } from "@prisma/client";
+import {
+  buildCriticalTicketAlertEmail,
+  CriticalTicketEmailContext,
+  EmailSendResult,
+  sendEmail,
+} from "./email";
 
 export interface CreateNotificationParams {
   userId: string;
@@ -34,6 +40,10 @@ export async function notifyAdmins(message: string, ticketId?: string) {
       select: { id: true },
     });
 
+    if (!Array.isArray(admins) || admins.length === 0) {
+      return;
+    }
+
     const notifications = admins.map((admin) => ({
       userId: admin.id,
       ticketId,
@@ -47,6 +57,54 @@ export async function notifyAdmins(message: string, ticketId?: string) {
     }
   } catch (error) {
     console.error("Failed to notify admins:", error);
+  }
+}
+
+/**
+ * US-22 / CR-01: Sends an email alert to all active administrators for CRITICAL tickets.
+ * Handles missing provider config, retries transient errors, and never throws to callers.
+ */
+export async function sendCriticalTicketAdminEmailAlert(
+  ticket: CriticalTicketEmailContext
+): Promise<EmailSendResult> {
+  try {
+    const admins = await db.user.findMany({
+      where: { role: Role.ADMIN, isActive: true },
+      select: { id: true, name: true, email: true },
+    });
+
+    const recipientEmails = Array.isArray(admins)
+      ? admins.map((a) => a.email).filter((email): email is string => Boolean(email))
+      : [];
+
+    if (recipientEmails.length === 0) {
+      return {
+        sent: false,
+        skipped: true,
+        provider: "none",
+        recipients: [],
+        attempts: 0,
+        error: "No active administrator email addresses found",
+      };
+    }
+
+    const emailPayload = buildCriticalTicketAlertEmail(ticket);
+    return await sendEmail({
+      to: recipientEmails,
+      subject: emailPayload.subject,
+      text: emailPayload.text,
+      html: emailPayload.html,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("Failed to dispatch critical ticket admin email alert:", error);
+    return {
+      sent: false,
+      provider: "none",
+      recipients: [],
+      attempts: 0,
+      error: message,
+    };
   }
 }
 

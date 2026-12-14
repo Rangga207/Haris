@@ -8,6 +8,7 @@ import { generateTicketNumber } from "@/lib/ticket-no";
 import { parseOptionalPhotoUpload } from "@/lib/storage";
 import { isOverdue } from "@/lib/overdue";
 import { TERMINAL_STATUSES } from "@/lib/ticket-state";
+import { sendCriticalTicketAdminEmailAlert } from "@/lib/notifications";
 
 export const dynamic = "force-dynamic";
 
@@ -234,8 +235,8 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      // Notify admins if safety hazard
-      if (isSafetyHazard) {
+      // Notify admins in-app when ticket is CRITICAL or safety hazard
+      if (calculatedPriority === Priority.CRITICAL || isSafetyHazard) {
         const admins = await tx.user.findMany({
           where: { role: Role.ADMIN, isActive: true },
           select: { id: true },
@@ -246,7 +247,9 @@ export async function POST(request: NextRequest) {
             data: {
               userId: admin.id,
               ticketId: ticket.id,
-              message: `⚠️ CRITICAL: Urgent safety hazard complaint filed: ${ticketNo}`,
+              message: isSafetyHazard
+                ? `⚠️ CRITICAL: Urgent safety hazard complaint filed: ${ticketNo}`
+                : `⚠️ CRITICAL: High-urgency complaint filed: ${ticketNo}`,
             },
           });
         }
@@ -255,12 +258,37 @@ export async function POST(request: NextRequest) {
       return tx.ticket.findUnique({
         where: { id: ticket.id },
         include: {
+          building: { select: { code: true, name: true } },
+          room: { select: { name: true } },
+          category: { select: { name: true } },
+          reporter: { select: { name: true, email: true } },
           attachments: {
             select: { id: true, fileUrl: true, kind: true, createdAt: true },
           },
         },
       });
     });
+
+    // US-22 / CR-01: Send email alert to active admins for CRITICAL tickets (non-blocking)
+    if (
+      newTicket &&
+      (newTicket.priority === Priority.CRITICAL || newTicket.isSafetyHazard)
+    ) {
+      await sendCriticalTicketAdminEmailAlert({
+        id: newTicket.id,
+        ticketNo: newTicket.ticketNo,
+        description: newTicket.description,
+        isSafetyHazard: newTicket.isSafetyHazard,
+        channel: newTicket.channel,
+        buildingCode: newTicket.building?.code,
+        buildingName: newTicket.building?.name,
+        roomName: newTicket.room?.name,
+        categoryName: newTicket.category?.name,
+        reporterName: newTicket.reporter?.name,
+        reporterEmail: newTicket.reporter?.email,
+        triggerReason: "NEW_CRITICAL_TICKET",
+      });
+    }
 
     return NextResponse.json({ ticket: newTicket }, { status: 201 });
   } catch (error) {
