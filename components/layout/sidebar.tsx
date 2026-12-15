@@ -34,10 +34,14 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "w-64 bg-espresso text-paper flex flex-col h-full border-r border-espresso-light select-none",
+        "relative w-64 bg-espresso text-paper flex flex-col h-full border-r border-espresso-light select-none",
         className
       )}
     >
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-stone via-burgundy-light to-transparent"
+      />
       {/* Institutional Editorial Brand Header */}
       <div className="h-16 flex items-center px-5 border-b border-white/10 gap-3">
         <div className="w-9 h-9 rounded-sm bg-burgundy border border-white/15 flex items-center justify-center text-paper shadow-sm">
@@ -111,6 +115,13 @@ export function Sidebar({
       </nav>
 
       {/* Emergency Phone Callout Footer */}
+      <div className="px-4 mb-2.5 flex items-center justify-between text-[10px] uppercase tracking-[0.14em] text-stone/70">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-semantic-green" aria-hidden="true" />
+          System Online
+        </span>
+        <span className="tabular-nums">v1.0</span>
+      </div>
       <div className="p-3.5 mx-3 mb-4 rounded-sm bg-black/25 border border-white/10 text-xs space-y-1">
         <div className="flex items-center gap-2 text-paper font-semibold">
           <ShieldAlert aria-hidden="true" className="w-4 h-4 text-[#E7B3AF] flex-shrink-0" />

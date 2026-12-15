@@ -1,10 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Role } from "@prisma/client";
 import { LogOut, Bell, Asterisk } from "lucide-react";
 import { STRINGS } from "@/lib/constants/strings";
+import { getRolePortalSubtitle } from "@/lib/constants/navigation";
+import { cn } from "@/components/ui/button";
 
 interface TopBarProps {
   userName: string;
@@ -22,9 +24,37 @@ export function TopBar({
   title,
 }: TopBarProps) {
   const roleLabel = STRINGS.roles[userRole] || userRole;
+  const portalSubtitle = getRolePortalSubtitle(userRole);
+  const [todayLabel, setTodayLabel] = useState("");
+
+  useEffect(() => {
+    setTodayLabel(
+      new Intl.DateTimeFormat("en-GB", {
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+      }).format(new Date())
+    );
+  }, []);
+
+  const initials = (() => {
+    const honorifics = new Set(["dr", "ir", "mr", "mrs", "ms", "prof", "drs", "dra", "h", "hj"]);
+    const parts = userName
+      .split(/\s+/)
+      .map((part) => part.replace(/\./g, "").trim())
+      .filter((part) => part && !honorifics.has(part.toLowerCase()));
+
+    if (parts.length === 0) return "CF";
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+  })();
 
   return (
-    <header className="h-14 md:h-16 bg-paper/95 backdrop-blur-md border-b border-borderline px-4 sm:px-8 flex items-center justify-between gap-3 sticky top-0 z-30">
+    <header className="relative h-14 md:h-16 bg-paper/95 backdrop-blur-md border-b border-borderline px-4 sm:px-8 flex items-center justify-between gap-3 sticky top-0 z-30">
+      <span
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-burgundy via-stone to-transparent"
+      />
       {/* Left: Mobile Clean Brand Mark + Page Title / Desktop Page Title */}
       <div className="flex items-center gap-2.5 min-w-0">
         <Link
@@ -42,15 +72,30 @@ export function TopBar({
           )}
         </Link>
 
-        {title && (
-          <p className="text-sm md:text-base font-semibold tracking-tight text-ink truncate">
-            {title}
+        <div className="min-w-0">
+          {title && (
+            <p className="text-sm md:text-base font-semibold tracking-tight text-ink truncate">
+              {title}
+            </p>
+          )}
+          <p
+            className={cn(
+              "hidden sm:flex items-center gap-1.5 text-[11px] text-muted truncate",
+              title && "mt-0.5"
+            )}
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-semantic-green flex-shrink-0" aria-hidden="true" />
+            <span className="truncate">{portalSubtitle}</span>
+            <span aria-hidden="true" className="text-stone-deep">
+              ·
+            </span>
+            <span className="tabular-nums">{todayLabel || "Live workspace"}</span>
           </p>
-        )}
+        </div>
       </div>
 
       {/* Right: Alerts + User Identity + Desktop Sign Out */}
-      <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
+      <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0">
         <Link
           href="/notifications"
           aria-label={
@@ -69,11 +114,19 @@ export function TopBar({
         </Link>
 
         {/* User Info Badge */}
-        <div className="hidden sm:flex flex-col text-right border-l border-borderline pl-4">
-          <span className="text-xs font-semibold text-ink leading-tight">
-            {userName}
+        <div className="hidden sm:flex items-center gap-2.5 border-l border-borderline pl-3 sm:pl-4">
+          <span
+            aria-hidden="true"
+            className="w-8 h-8 rounded-full bg-espresso text-paper text-[11px] font-semibold flex items-center justify-center ring-1 ring-borderline flex-shrink-0"
+          >
+            {initials || "CF"}
           </span>
-          <span className="text-[11px] text-muted font-medium">{roleLabel}</span>
+          <div className="flex flex-col text-right min-w-0">
+            <span className="text-xs font-semibold text-ink leading-tight truncate max-w-[160px]">
+              {userName}
+            </span>
+            <span className="text-[11px] text-muted font-medium">{roleLabel}</span>
+          </div>
         </div>
 
         {/* Desktop Logout Button (Mobile Logout is in Bottom Nav Menu Sheet) */}
