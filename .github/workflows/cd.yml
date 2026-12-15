@@ -10,6 +10,11 @@ concurrency:
   group: cd-production
   cancel-in-progress: false
 
+env:
+  # Domain real users hit. Used to prove the production alias was actually updated
+  # (not just that a deployment artifact was produced).
+  PRODUCTION_URL: https://haris-isapm.vercel.app
+
 jobs:
   quality-gate:
     name: Production Quality Gate
@@ -32,23 +37,67 @@ jobs:
           node-version: 20
           cache: 'npm'
 
-      - name: Deploy via Vercel CLI (when secrets are configured)
+      # Fail loudly instead of silently skipping. Previously this job exited 0
+      # with "Skipping..." when secrets were missing, so `main` never deployed
+      # while the workflow still reported success.
+      - name: Verify Vercel deployment secrets
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
         run: |
-          if [[ -z "${VERCEL_TOKEN}" || -z "${VERCEL_ORG_ID}" || -z "${VERCEL_PROJECT_ID}" ]]; then
-            echo "VERCEL_TOKEN / VERCEL_ORG_ID / VERCEL_PROJECT_ID are not set in GitHub Secrets." >> "$GITHUB_STEP_SUMMARY"
-            echo "Skipping CLI deployment; Vercel native Git integration (restricted to 'main' via vercel.json) handles production deployment." >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+          missing=""
+          [[ -z "${VERCEL_TOKEN}" ]] && missing="${missing} VERCEL_TOKEN"
+          [[ -z "${VERCEL_ORG_ID}" ]] && missing="${missing} VERCEL_ORG_ID"
+          [[ -z "${VERCEL_PROJECT_ID}" ]] && missing="${missing} VERCEL_PROJECT_ID"
+
+          if [[ -n "${missing}" ]]; then
+            echo "::error::Missing GitHub Actions secrets:${missing}"
+            echo "Production cannot be deployed until these are set."
+            echo "Add them under: Settings -> Secrets and variables -> Actions"
+            echo "  VERCEL_TOKEN      -> https://vercel.com/account/tokens"
+            echo "  VERCEL_ORG_ID     -> Vercel project -> Settings -> General (Team/Org ID)"
+            echo "  VERCEL_PROJECT_ID -> Vercel project -> Settings -> General (Project ID)"
+            exit 1
           fi
 
+          echo "All Vercel deployment secrets are configured."
+
+      - name: Deploy to Vercel (production)
+        id: deploy
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+          NO_COLOR: "1"
+        run: |
           npm install --global vercel@latest
           vercel pull --yes --environment=production --token="$VERCEL_TOKEN"
           vercel build --prod --token="$VERCEL_TOKEN"
-          DEPLOY_URL=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN")
-          echo "Deployed URL: $DEPLOY_URL" >> "$GITHUB_STEP_SUMMARY"
 
-          echo "Running post-deployment health & login page smoke test..."
-          BASE_URL="$DEPLOY_URL" node scripts/smoke-test.mjs --health-only
+          deploy_output=$(vercel deploy --prebuilt --prod --token="$VERCEL_TOKEN" | tee /dev/stderr)
+          deploy_url=$(printf '%s\n' "$deploy_output" \
+            | sed $'s/\033\\[[0-9;]*[mK]//g' \
+            | grep -oE 'https://[^[:space:]]+\.vercel\.app' \
+            | tail -n 1)
+
+          if [[ -z "$deploy_url" ]]; then
+            echo "::error::Could not determine the deployment URL from Vercel CLI output."
+            exit 1
+          fi
+
+          echo "DEPLOY_URL=${deploy_url}" >> "$GITHUB_OUTPUT"
+          echo "Deployed: ${deploy_url}"
+
+      - name: Smoke test deployment health
+        env:
+          BASE_URL: ${{ steps.deploy.outputs.DEPLOY_URL }}
+        run: node scripts/smoke-test.mjs --health-only
+
+      # Verifies the public production alias (not just the new artifact) serves
+      # the current burgundy/ivory theme. Fails if Vercel is still returning the
+      # legacy blue build.
+      - name: Verify production alias serves the new theme
+        env:
+          BASE_URL: ${{ env.PRODUCTION_URL }}
+        run: node scripts/verify-theme.mjs
