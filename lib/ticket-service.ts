@@ -2,7 +2,12 @@ import { db } from "./db";
 import { Role, TicketStatus, Priority, AttachmentKind } from "@prisma/client";
 import { canTransition, isTerminalStatus } from "./ticket-state";
 import { calculateSuggestedPriority } from "./priority";
-import { dispatchTicketNotifications, createNotification } from "./notifications";
+import {
+  dispatchTicketNotifications,
+  createNotification,
+  notifyAdmins,
+  sendCriticalTicketAdminEmailAlert,
+} from "./notifications";
 
 export interface UpdatePriorityInput {
   ticketId: string;
@@ -43,7 +48,7 @@ export async function updateTicketPriority(input: UpdatePriorityInput) {
 
   const ticket = await db.ticket.findUnique({
     where: { id: ticketId },
-    include: { category: true, reporter: true },
+    include: { category: true, reporter: true, building: true, room: true },
   });
 
   if (!ticket) {
@@ -99,6 +104,28 @@ export async function updateTicketPriority(input: UpdatePriorityInput) {
       userId: ticket.assigneeId,
       ticketId: ticket.id,
       message: `Assigned ticket ${ticket.ticketNo} priority adjusted to ${newPriority}.`,
+    });
+  }
+
+  // US-22 / CR-01: Alert active administrators when a ticket is escalated to CRITICAL
+  if (newPriority === Priority.CRITICAL && oldPriority !== Priority.CRITICAL) {
+    await notifyAdmins(
+      `⚠️ CRITICAL: Ticket ${ticket.ticketNo} escalated from ${oldPriority} to CRITICAL.`,
+      ticket.id
+    );
+    await sendCriticalTicketAdminEmailAlert({
+      id: ticket.id,
+      ticketNo: ticket.ticketNo,
+      description: ticket.description,
+      isSafetyHazard: ticket.isSafetyHazard,
+      channel: ticket.channel,
+      buildingCode: ticket.building?.code,
+      buildingName: ticket.building?.name,
+      roomName: ticket.room?.name,
+      categoryName: ticket.category?.name,
+      reporterName: ticket.reporter?.name,
+      reporterEmail: ticket.reporter?.email,
+      triggerReason: "PRIORITY_ESCALATED_TO_CRITICAL",
     });
   }
 

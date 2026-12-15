@@ -3,13 +3,33 @@ import {
   detectImageFormatFromBytes,
   validateImageBuffer,
   parseOptionalPhotoUpload,
+  uploadToSupabaseBucket,
 } from "@/lib/storage";
+
+jest.mock("@/lib/env", () => ({
+  env: {
+    SUPABASE_URL: "https://mockproj.supabase.co",
+    NEXT_PUBLIC_SUPABASE_URL: "https://mockproj.supabase.co",
+    SUPABASE_SECRET_KEY: "sb_secret_mock_key",
+    SUPABASE_STORAGE_BUCKET: "campusfix-attachments",
+    CLOUDINARY_CLOUD_NAME: "",
+    CLOUDINARY_API_KEY: "",
+    CLOUDINARY_API_SECRET: "",
+  },
+}));
 
 const PNG_HEADER = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00]);
 const JPG_HEADER = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
 const PDF_HEADER = Buffer.from("%PDF-1.4\n1 0 obj\n", "utf8");
 
-describe("US-03 Photo Attachment Validation & Storage", () => {
+describe("US-03 Photo Attachment Validation & Supabase Storage", () => {
+  const originalFetch = global.fetch;
+
+  afterEach(() => {
+    global.fetch = originalFetch;
+    jest.restoreAllMocks();
+  });
+
   it("detects valid PNG and JPEG magic bytes", () => {
     expect(detectImageFormatFromBytes(PNG_HEADER)).toBe("png");
     expect(detectImageFormatFromBytes(JPG_HEADER)).toBe("jpg");
@@ -51,5 +71,71 @@ describe("US-03 Photo Attachment Validation & Storage", () => {
     await expect(parseOptionalPhotoUpload("not-a-file")).rejects.toThrow(
       "Expected a JPG or PNG file"
     );
+  });
+
+  it("uploads directly to Supabase Storage bucket and returns public URL", async () => {
+    const fetchMock = jest.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => JSON.stringify({ Key: "campusfix-attachments/tickets/before/img.png" }),
+    });
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await uploadToSupabaseBucket({
+      buffer: PNG_HEADER,
+      ext: "png",
+      mimeType: "image/png",
+      size: PNG_HEADER.length,
+      folder: "tickets/before",
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [calledUrl, calledInit] = fetchMock.mock.calls[0];
+    expect(calledUrl).toMatch(
+      /^https:\/\/mockproj\.supabase\.co\/storage\/v1\/object\/campusfix-attachments\/tickets\/before\/.+\.png$/
+    );
+    expect(calledInit.method).toBe("POST");
+    expect(calledInit.headers["Content-Type"]).toBe("image/png");
+    expect(result.url).toMatch(
+      /^https:\/\/mockproj\.supabase\.co\/storage\/v1\/object\/public\/campusfix-attachments\/tickets\/before\/.+\.png$/
+    );
+    expect(result.size).toBe(PNG_HEADER.length);
+  });
+
+  it("auto-provisions Supabase public bucket on 404 Bucket not found and retries upload", async () => {
+    const fetchMock = jest
+      .fn()
+      // 1st upload attempt returns 404 Bucket not found
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 404,
+        text: async () => '{"statusCode":"404","error":"Bucket not found"}',
+      })
+      // 2nd call creates public bucket
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: async () => '{"name":"campusfix-attachments"}',
+      })
+      // 3rd call retries upload cleanly
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        text: async () => '{"Key":"ok"}',
+      });
+
+    global.fetch = fetchMock as unknown as typeof fetch;
+
+    const result = await uploadToSupabaseBucket({
+      buffer: JPG_HEADER,
+      ext: "jpg",
+      mimeType: "image/jpeg",
+      size: JPG_HEADER.length,
+      folder: "tickets/after",
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    expect(fetchMock.mock.calls[1][0]).toBe("https://mockproj.supabase.co/storage/v1/bucket");
+    expect(result.url).toContain("/storage/v1/object/public/campusfix-attachments/tickets/after/");
   });
 });

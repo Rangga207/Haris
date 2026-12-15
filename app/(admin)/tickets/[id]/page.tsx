@@ -12,6 +12,8 @@ import { calculateSuggestedPriority } from "@/lib/priority";
 import { isOverdue } from "@/lib/overdue";
 import { ArrowLeft } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export default async function AdminTicketDetailPage({
   params,
 }: {

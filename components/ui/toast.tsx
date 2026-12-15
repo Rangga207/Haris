@@ -42,10 +42,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       const id = Math.random().toString(36).substring(2, 9);
       setToasts((prev) => [...prev, { id, type, title, message }]);
 
-      // Auto dismiss after 4 seconds
       setTimeout(() => {
         removeToast(id);
-      }, 4000);
+      }, 4500);
     },
     [removeToast]
   );
@@ -60,33 +59,40 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ toast: addToast, success, error, info }}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none">
+      <div
+        aria-live="polite"
+        aria-relevant="additions"
+        className="fixed bottom-20 md:bottom-5 right-4 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] sm:w-full pointer-events-none"
+      >
         {toasts.map((t) => (
           <div
             key={t.id}
+            role={t.type === "error" ? "alert" : "status"}
             className={cn(
-              "pointer-events-auto flex items-start gap-3 p-4 rounded-lg shadow-lg border text-sm transition-all transform animate-in slide-in-from-bottom-2",
-              t.type === "success" && "bg-white border-semantic-green/40 text-body",
-              t.type === "error" && "bg-white border-semantic-red/40 text-body",
-              t.type === "info" && "bg-white border-sky text-body"
+              "pointer-events-auto flex items-start gap-3 p-4 rounded-md shadow-editorial-lg border text-sm bg-parchment cf-animate-enter",
+              t.type === "success" && "border-semantic-green-border text-ink",
+              t.type === "error" && "border-semantic-red-border text-ink",
+              t.type === "info" && "border-stone text-ink"
             )}
           >
             {t.type === "success" && (
-              <CheckCircle2 className="w-5 h-5 text-semantic-green flex-shrink-0 mt-0.5" />
+              <CheckCircle2 aria-hidden="true" className="w-5 h-5 text-semantic-green flex-shrink-0 mt-0.5" />
             )}
             {t.type === "error" && (
-              <AlertCircle className="w-5 h-5 text-semantic-red flex-shrink-0 mt-0.5" />
+              <AlertCircle aria-hidden="true" className="w-5 h-5 text-semantic-red flex-shrink-0 mt-0.5" />
             )}
             {t.type === "info" && (
-              <Info className="w-5 h-5 text-blue flex-shrink-0 mt-0.5" />
+              <Info aria-hidden="true" className="w-5 h-5 text-semantic-info flex-shrink-0 mt-0.5" />
             )}
-            <div className="flex-1">
-              {t.title && <div className="font-semibold text-navy">{t.title}</div>}
-              <div className="text-muted text-xs mt-0.5">{t.message}</div>
+            <div className="flex-1 min-w-0">
+              {t.title && <div className="font-semibold text-ink">{t.title}</div>}
+              <div className="text-muted text-xs mt-0.5 leading-snug">{t.message}</div>
             </div>
             <button
+              type="button"
+              aria-label="Dismiss notification"
               onClick={() => removeToast(t.id)}
-              className="text-muted hover:text-navy p-1 rounded"
+              className="text-muted hover:text-ink p-1 rounded-sm min-w-[28px] min-h-[28px] inline-flex items-center justify-center"
             >
               <X className="w-4 h-4" />
             </button>
