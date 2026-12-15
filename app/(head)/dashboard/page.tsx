@@ -9,7 +9,7 @@ import { UnresolvedTicketsTable } from "@/components/features/unresolved-tickets
 import { AnimatedNumber } from "@/components/ui/animated-number";
 import { TERMINAL_STATUSES } from "@/lib/ticket-state";
 import { isOverdue } from "@/lib/overdue";
-import { Download } from "lucide-react";
+import { Download, CalendarDays } from "lucide-react";
 import { format, subDays } from "date-fns";
 
 export default async function DashboardPage() {
@@ -201,13 +201,19 @@ export default async function DashboardPage() {
               </p>
             </div>
 
-            <a
-              href="/api/reports/export"
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-sm bg-paper hover:bg-ivory text-ink border border-borderline text-xs font-semibold shadow-sm transition-all active:scale-[0.985] w-full sm:w-auto min-h-[40px]"
-            >
-              <Download className="w-3.5 h-3.5 text-burgundy" aria-hidden="true" />
-              <span>Export CSV</span>
-            </a>
+            <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+              <span className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-sm border border-white/15 bg-white/5 text-[11px] font-medium text-stone tabular-nums">
+                <CalendarDays className="w-3.5 h-3.5 text-stone" aria-hidden="true" />
+                {format(now, "EEE, d MMM · HH:mm")}
+              </span>
+              <a
+                href="/api/reports/export"
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-sm bg-paper hover:bg-ivory text-ink border border-borderline text-xs font-semibold shadow-sm transition-all active:scale-[0.985] w-full sm:w-auto min-h-[40px]"
+              >
+                <Download className="w-3.5 h-3.5 text-burgundy" aria-hidden="true" />
+                <span>Export CSV</span>
+              </a>
+            </div>
           </div>
 
           {/* 2x2 Mobile / 4-Column Desktop Hairline KPI Metrics */}

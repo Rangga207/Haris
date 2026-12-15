@@ -423,7 +423,11 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
             aria-label={mode === "login" ? "Sign in" : "Create account"}
             className="order-1 lg:order-2 lg:col-span-5 cf-animate-enter cf-animate-delay-1"
           >
-            <div className="rounded-md border border-borderline bg-paper shadow-editorial-lg p-5 sm:p-8 space-y-5">
+            <div className="relative overflow-hidden rounded-md border border-borderline bg-paper shadow-editorial-lg p-5 sm:p-8 space-y-5">
+              <span
+                aria-hidden="true"
+                className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-burgundy via-stone to-transparent"
+              />
               {/* Segmented Sign In / Register Tabs */}
               <div
                 role="tablist"
@@ -704,6 +708,24 @@ export function AuthPortal({ initialMode = "login" }: AuthPortalProps) {
           </section>
         </div>
       </main>
+
+      {/* Institutional Footer Bar */}
+      <footer className="relative z-10 border-t border-borderline bg-paper/70 backdrop-blur-sm">
+        <div className="max-w-6xl mx-auto px-4 sm:px-8 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-muted">
+          <p className="text-center sm:text-left">
+            © {new Date().getFullYear()}{" "}
+            <span className="font-semibold text-ink">CampusFix</span>
+            <span aria-hidden="true" className="mx-1.5 text-stone-deep">·</span>
+            {STRINGS.app.facilitiesUnit}
+          </p>
+          <p className="inline-flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-semantic-green" aria-hidden="true" />
+            Service desk operational
+            <span aria-hidden="true" className="mx-1 text-stone-deep">/</span>
+            Secure sign-in
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }
