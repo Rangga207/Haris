@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FileDropzone } from "@/components/ui/file-dropzone";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
+import { submitFormDataWithTimeout } from "@/lib/client-api";
 import { ArrowLeft, AlertTriangle, Check } from "lucide-react";
 import { calculateSuggestedPriority } from "@/lib/priority";
 
@@ -154,21 +155,16 @@ export function CreateOnBehalfForm() {
         formData.append("photo", photoFile);
       }
 
-      const res = await fetch("/api/tickets", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await res.json();
-      if (!res.ok) {
-        toastError(data.message || "Failed to create ticket");
-        return;
-      }
+      const data = await submitFormDataWithTimeout<{ ticket: { id: string; ticketNo: string } }>(
+        "/api/tickets",
+        formData,
+        25000
+      );
 
       toastSuccess(`Ticket ${data.ticket.ticketNo} created!`);
       router.push(`/tickets/${data.ticket.id}`);
-    } catch {
-      toastError("Network error while creating ticket");
+    } catch (err) {
+      toastError(err instanceof Error ? err.message : "Failed to create ticket");
     } finally {
       setIsSubmitting(false);
     }

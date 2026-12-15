@@ -164,7 +164,11 @@ export async function dispatchTicketNotifications({
     });
   }
 
-  for (const n of notifications) {
-    await createNotification(n);
+  if (notifications.length > 0) {
+    try {
+      await db.notification.createMany({ data: notifications });
+    } catch (error) {
+      console.error("Failed to batch create notifications:", error);
+    }
   }
 }

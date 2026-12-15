@@ -10,6 +10,8 @@ import { TechnicianActionPanel } from "@/components/features/technician-action-p
 import { isOverdue } from "@/lib/overdue";
 import { ArrowLeft } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export default async function TechnicianJobWorkspacePage({
   params,
 }: {

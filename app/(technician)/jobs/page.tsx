@@ -16,6 +16,8 @@ import { isOverdue } from "@/lib/overdue";
 import { format } from "date-fns";
 import { Wrench, Calendar, ArrowRight, MapPin } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export default async function TechnicianJobsPage({
   searchParams,
 }: {
