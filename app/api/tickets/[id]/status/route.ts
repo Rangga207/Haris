@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth";
 import { TicketStatus } from "@prisma/client";
 import { createErrorResponse } from "@/lib/validators";
@@ -34,7 +35,7 @@ export async function POST(
 
       if (photoEntry) {
         try {
-          const uploadResult = await parseOptionalPhotoUpload(photoEntry);
+          const uploadResult = await parseOptionalPhotoUpload(photoEntry, "tickets/after");
           afterPhotoUrl = uploadResult?.url;
         } catch (uploadErr) {
           return NextResponse.json(
@@ -80,6 +81,14 @@ export async function POST(
         role: session.role,
       },
     });
+
+    revalidatePath("/jobs");
+    revalidatePath(`/jobs/${params.id}`);
+    revalidatePath("/inbox");
+    revalidatePath(`/tickets/${params.id}`);
+    revalidatePath("/requests");
+    revalidatePath(`/requests/${params.id}`);
+    revalidatePath("/dashboard");
 
     return NextResponse.json({ ticket: updated });
   } catch (error) {

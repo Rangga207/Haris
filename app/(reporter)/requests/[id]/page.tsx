@@ -11,6 +11,8 @@ import { ClosureFeedbackPanel } from "@/components/features/closure-feedback-pan
 import { isOverdue } from "@/lib/overdue";
 import { ArrowLeft } from "lucide-react";
 
+export const dynamic = "force-dynamic";
+
 export default async function ReporterTicketDetailPage({
   params,
 }: {

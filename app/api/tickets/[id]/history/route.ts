@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Role } from "@prisma/client";
@@ -103,6 +104,10 @@ export async function POST(
         role: session.role,
       },
     });
+
+    revalidatePath(`/jobs/${params.id}`);
+    revalidatePath(`/tickets/${params.id}`);
+    revalidatePath(`/requests/${params.id}`);
 
     return NextResponse.json({ historyEntry }, { status: 201 });
   } catch (error) {

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getSession } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { Role, TicketStatus, Priority, Channel, AttachmentKind } from "@prisma/client";
@@ -176,11 +177,11 @@ export async function POST(request: NextRequest) {
 
     const calculatedPriority = calculateSuggestedPriority(category.name, isSafetyHazard);
 
-    // If photo uploaded, validate and store
+    // If photo uploaded, validate and store in Supabase bucket (tickets/before)
     let photoUploadResult: { url: string; size: number } | null = null;
     if (photoEntry) {
       try {
-        photoUploadResult = await parseOptionalPhotoUpload(photoEntry);
+        photoUploadResult = await parseOptionalPhotoUpload(photoEntry, "tickets/before");
       } catch (uploadError) {
         return NextResponse.json(
           createErrorResponse(
@@ -289,6 +290,10 @@ export async function POST(request: NextRequest) {
         triggerReason: "NEW_CRITICAL_TICKET",
       });
     }
+
+    revalidatePath("/requests");
+    revalidatePath("/inbox");
+    revalidatePath("/dashboard");
 
     return NextResponse.json({ ticket: newTicket }, { status: 201 });
   } catch (error) {

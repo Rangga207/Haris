@@ -9,6 +9,7 @@ const envSchema = z.object({
   SUPABASE_PUBLISHABLE_KEY: z.string().optional().default(""),
   SUPABASE_SECRET_KEY: z.string().optional().default(""),
   SUPABASE_JWKS_URL: z.string().optional().default(""),
+  SUPABASE_STORAGE_BUCKET: z.string().optional().default("campusfix-attachments"),
   JWT_SECRET: z.string().min(16, "JWT_SECRET must be at least 16 characters"),
   APP_VERSION: z.string().default("1.0.0"),
   EMERGENCY_PHONE: z.string().default("+62 21 555-0911"),

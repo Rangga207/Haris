@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { FileDropzone } from "@/components/ui/file-dropzone";
 import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/components/ui/toast";
+import { submitFormDataWithTimeout } from "@/lib/client-api";
 import { ShieldAlert, ArrowLeft, AlertTriangle, Check, MapPin } from "lucide-react";
 import { calculateSuggestedPriority } from "@/lib/priority";
 import { Priority } from "@prisma/client";
@@ -130,22 +131,18 @@ export function NewRequestForm() {
         formData.append("photo", photoFile);
       }
 
-      const res = await fetch("/api/tickets", {
-        method: "POST",
-        body: formData,
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        toastError(data.message || "Failed to submit report.");
-        return;
-      }
+      const data = await submitFormDataWithTimeout<{ ticket: { ticketNo: string } }>(
+        "/api/tickets",
+        formData,
+        25000
+      );
 
       toastSuccess("Report submitted!");
       router.push(`/requests/new/success?ticket=${data.ticket.ticketNo}`);
-    } catch {
-      toastError("Network error. Please try again.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to submit report.";
+      setErrors((prev) => ({ ...prev, form: msg }));
+      toastError(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -365,6 +362,15 @@ export function NewRequestForm() {
               />
             </div>
 
+            {errors.form && (
+              <div
+                role="alert"
+                className="p-3 rounded-sm bg-semantic-red-light border border-semantic-red-border text-[#7D1F19] text-xs font-medium"
+              >
+                {errors.form}
+              </div>
+            )}
+
             <Button
               type="submit"
               variant="primary"
@@ -372,7 +378,9 @@ export function NewRequestForm() {
               isLoading={isSubmitting}
             >
               {isSubmitting
-                ? STRINGS.requestForm.submitting
+                ? photoFile
+                  ? "Uploading photo & submitting..."
+                  : STRINGS.requestForm.submitting
                 : STRINGS.requestForm.submitButton}
             </Button>
           </form>
