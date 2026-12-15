@@ -29,6 +29,12 @@ export interface TransitionStatusInput {
   actor: { id: string; name: string; role: Role };
 }
 
+export interface AddProgressNoteInput {
+  ticketId: string;
+  note: string;
+  actor: { id: string; name: string; role: Role };
+}
+
 export async function updateTicketPriority(input: UpdatePriorityInput) {
   const { ticketId, newPriority, reason, actor } = input;
 
@@ -326,4 +332,67 @@ export async function transitionTicketStatus(input: TransitionStatusInput) {
   });
 
   return updatedTicket;
+}
+
+/**
+ * Appends a technician or admin field progress note to TicketStatusHistory
+ * without altering the ticket's current status.
+ */
+export async function addTicketProgressNote(input: AddProgressNoteInput) {
+  const { ticketId, note, actor } = input;
+  const trimmedNote = note.trim();
+
+  if (!trimmedNote) {
+    throw new Error("A progress note message is required.");
+  }
+
+  if (actor.role !== Role.TECHNICIAN && actor.role !== Role.ADMIN) {
+    throw new Error("Only technicians or administrators can add work progress notes.");
+  }
+
+  const ticket = await db.ticket.findUnique({
+    where: { id: ticketId },
+    select: {
+      id: true,
+      ticketNo: true,
+      status: true,
+      assigneeId: true,
+      reporterId: true,
+    },
+  });
+
+  if (!ticket) {
+    throw new Error("Ticket not found.");
+  }
+
+  if (isTerminalStatus(ticket.status)) {
+    throw new Error(`Ticket is in terminal status '${ticket.status}' and cannot receive progress notes.`);
+  }
+
+  if (actor.role === Role.TECHNICIAN && ticket.assigneeId !== actor.id) {
+    throw new Error("You can only add notes to tickets assigned directly to you.");
+  }
+
+  const historyEntry = await db.ticketStatusHistory.create({
+    data: {
+      ticketId: ticket.id,
+      fromStatus: ticket.status,
+      toStatus: ticket.status,
+      changedById: actor.id,
+      note: trimmedNote,
+    },
+    include: {
+      changedBy: { select: { id: true, name: true, role: true } },
+    },
+  });
+
+  if (actor.role === Role.TECHNICIAN) {
+    await createNotification({
+      userId: ticket.reporterId,
+      ticketId: ticket.id,
+      message: `Technician ${actor.name} added a progress note on ticket ${ticket.ticketNo}.`,
+    });
+  }
+
+  return historyEntry;
 }

@@ -47,10 +47,18 @@ export async function POST(
         }
       }
     } else {
-      const body = await request.json();
+      let body: Record<string, unknown>;
+      try {
+        body = await request.json();
+      } catch {
+        return NextResponse.json(
+          createErrorResponse("VALIDATION_ERROR", "Invalid JSON payload"),
+          { status: 400 }
+        );
+      }
       rawStatus = body?.status;
-      rawNote = body?.note;
-      rawReason = body?.reason;
+      rawNote = typeof body?.note === "string" ? body.note : undefined;
+      rawReason = typeof body?.reason === "string" ? body.reason : undefined;
     }
 
     const parsed = updateStatusSchema.safeParse({
@@ -91,6 +99,7 @@ export async function POST(
       ? 404
       : message.includes("own tickets") ||
         message.includes("assigned directly to you") ||
+        message.includes("only update tickets assigned") ||
         message.includes("not authorized")
       ? 403
       : message.includes("not permitted") || message.includes("terminal")
